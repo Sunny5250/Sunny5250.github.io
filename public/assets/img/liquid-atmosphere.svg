@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1200" width="1800" height="1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f9fbfe"/>
+      <stop offset=".52" stop-color="#e4eef9"/>
+      <stop offset="1" stop-color="#f1f7fb"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" y1=".28" x2="1" y2=".72">
+      <stop stop-color="#e6f1fb"/>
+      <stop offset=".47" stop-color="#b5d7ef"/>
+      <stop offset="1" stop-color="#c0dcee"/>
+    </linearGradient>
+    <linearGradient id="light" x1=".05" y1=".9" x2=".96" y2=".14">
+      <stop stop-color="#f7fcfe" stop-opacity=".16"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#f4fbff" stop-opacity=".56"/>
+    </linearGradient>
+    <radialGradient id="bloom" cx=".11" cy=".1" r=".77">
+      <stop stop-color="#fff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M0 0h1800v1200H0z" fill="url(#sky)"/>
+  <path d="M-150 488C262 572 465 482 761 318c381-211 700-285 1201-15v941H-150Z" fill="url(#mist)" opacity=".72"/>
+  <path d="M-200 770C199 486 550 679 925 473c359-196 624-258 1050-150v923H-200Z" fill="#e6f5fa" opacity=".62"/>
+  <path d="M-120 841c353-254 568-186 854-169 449 27 619-330 1229-185l-19 217c-516-143-695 270-1267 219-401-35-518-47-797 98Z" fill="url(#light)"/>
+  <path d="M-64 837c290-198 542-175 824-151 445 36 650-344 1105-247" fill="none" stroke="#fff" stroke-opacity=".54" stroke-width="4"/>
+  <path d="M0 0h1800v1200H0z" fill="url(#bloom)"/>
+</svg>

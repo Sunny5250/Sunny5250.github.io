@@ -1,0 +1,173 @@
+.gallery-dialog {
+  --lg-modal-width: 1120px;
+  --lg-modal-radius: 24px;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+/* The native modal owns focus and its material. Reserve its scroll behavior for the image. */
+.gallery-dialog .lg-modal-card .gallery-header {
+  position: relative;
+  inset: auto;
+  order: -1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.gallery-dialog .gallery-header .gallery-title {
+  position: static;
+  margin: 0 auto 0 0;
+  font-weight: 600;
+}
+
+.gallery-zoom-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.gallery-dialog .lg-modal-card .lg-modal-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gallery-dialog .lg-modal-card .gallery-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+  min-height: 0;
+  overflow: hidden;
+  scroll-padding: 0;
+}
+
+.gallery-dialog .lg-modal-scroll > :is(.lg-scroll-edge, .lg-scroller) {
+  display: none;
+}
+
+.gallery-viewport {
+  position: relative;
+  container-type: size;
+  align-self: center;
+  flex: 0 1 auto;
+  width: min(100%, var(--gallery-width));
+  min-height: 0;
+  max-height: 66dvh;
+  aspect-ratio: var(--gallery-ratio);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.gallery-canvas {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+.gallery-canvas > .lg-scroll-view {
+  display: grid;
+  place-items: center;
+  overflow: clip;
+}
+
+.gallery-canvas > .lg-scroll-view[data-zoomed] {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.gallery-canvas > .lg-scroll-view:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.gallery-image {
+  display: block;
+  width: min(100cqw, 100cqh * var(--gallery-ratio));
+  height: auto;
+}
+
+.gallery-canvas > .lg-scroll-view[data-zoomed] .gallery-image {
+  width: calc(var(--gallery-zoom) * min(100cqw, 100cqh * var(--gallery-ratio)));
+  max-width: none;
+  margin-inline: auto;
+  user-select: none;
+  cursor: grab;
+}
+
+.gallery-canvas > .lg-scroll-view[data-moving] .gallery-image {
+  cursor: grabbing;
+}
+
+.gallery-caption {
+  flex: none;
+  margin: 8px 0;
+  color: var(--ink);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.gallery-error {
+  padding: 8px;
+  color: var(--secondary);
+  text-align: center;
+}
+
+.gallery-dialog .gallery-footer {
+  justify-content: center;
+  align-items: center;
+  padding: 0 16px 12px;
+}
+
+.gallery-counter {
+  color: var(--secondary);
+  font: 500 0.74rem / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-original {
+  margin-inline-start: auto;
+}
+
+.gallery-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 719px) {
+  .gallery-dialog {
+    --lg-modal-radius: 20px;
+  }
+
+  .gallery-dialog .gallery-header .gallery-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .gallery-dialog .lg-modal-card .gallery-header {
+    justify-content: space-between;
+    padding-inline: 12px;
+  }
+
+  .gallery-dialog .lg-modal-card .gallery-body {
+    padding-inline: 12px;
+  }
+
+  .gallery-dialog .gallery-footer {
+    padding-inline: 12px;
+  }
+
+  .gallery-original {
+    margin-inline-start: 0;
+  }
+}
