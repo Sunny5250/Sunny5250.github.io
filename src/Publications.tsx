@@ -1,6 +1,7 @@
 import { Button } from 'glisse'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Disclosure } from './Disclosure'
+import { ContentLink } from './ContentLink'
 import { Icon } from './Icon'
 import { papers, profile, type Paper } from './data'
 import './publications.css'
@@ -60,7 +61,7 @@ function PublicationList({ entries, eager, onOpenFigure }: {
                 <span className="publication-venue">{paper.venue}</span>
                 {paper.id === 'publication-lin2025survey' && <span className="survey-note">Survey</span>}
               </div>
-              <h4 className="publication-title"><a href={paper.titleHref}>{paper.title}</a></h4>
+              <h4 className="publication-title"><ContentLink href={paper.titleHref}>{paper.title}</ContentLink></h4>
               <p className="publication-authors">
                 {paper.authors.map((author, position) => (
                   <Fragment key={author + position}>
@@ -73,7 +74,7 @@ function PublicationList({ entries, eager, onOpenFigure }: {
                 ))}
               </p>
               <ul className="publication-resources" aria-label={`Links for ${paper.title}`}>
-                {paper.links.map(link => <li key={link.label}><a href={link.href}>{link.label}</a></li>)}
+                {paper.links.map(link => <li key={link.label}><ContentLink href={link.href}>{link.label}</ContentLink></li>)}
               </ul>
             </div>
             <FigurePreview paper={paper} index={index} eager={eager} onOpenFigure={onOpenFigure} />
@@ -120,7 +121,8 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
 
   useLayoutEffect(() => {
     if (!target) return
-    let cancelled = false
+    const arrival = new AbortController()
+    let idleTimer: number | undefined
     let highlight: Animation | undefined
     const frame = requestAnimationFrame(async () => {
       const paper = document.getElementById(target.id)
@@ -128,19 +130,39 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
       // Scrolling a row inside an expanding disclosure otherwise targets its clipped position.
       const animations = paper.closest('.disclosure-panel')?.getAnimations() ?? []
       await Promise.allSettled(animations.map(animation => animation.finished))
-      if (cancelled) return
-      paper.scrollIntoView({ block: 'start', behavior: 'instant' })
-      if (!target.focus) return
-      paper.focus({ preventScroll: true })
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (arrival.signal.aborted) return
+      const smooth = target.focus && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!smooth) {
+        paper.scrollIntoView({ block: 'start', behavior: 'instant' })
+        if (target.focus) paper.focus({ preventScroll: true })
+        return
+      }
+
+      const margin = parseFloat(getComputedStyle(paper).scrollMarginTop)
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      const destination = Math.min(maxY, Math.max(0, window.scrollY + paper.getBoundingClientRect().top - margin))
+      const checkArrival = () => {
+        window.clearTimeout(idleTimer)
+        if (Math.abs(window.scrollY - destination) > 1) {
+          // If scrolling stops short, leave focus with the visitor.
+          idleTimer = window.setTimeout(() => arrival.abort(), 250)
+          return
+        }
+        arrival.abort()
+        if (location.hash !== '#' + paper.id) return
+        paper.focus({ preventScroll: true })
         highlight = paper.animate(
           [{ backgroundColor: 'var(--accent-soft)' }, { backgroundColor: 'transparent' }],
           { duration: 1200, easing: 'ease-out' },
         )
       }
+      document.addEventListener('scroll', checkArrival, { passive: true, signal: arrival.signal })
+      paper.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      checkArrival()
     })
     return () => {
-      cancelled = true
+      arrival.abort()
+      window.clearTimeout(idleTimer)
       cancelAnimationFrame(frame)
       highlight?.cancel()
     }

@@ -62,7 +62,7 @@
 .profile-biography a:hover, .news-entry a:hover { text-decoration-color: currentColor; }
 
 .profile-actions { grid-area: btns; align-self: start; display: flex; align-items: center; justify-content: end; gap: 6px; }
-.profile-actions .lg-button { border-radius: 999px; padding-inline: 12px; white-space: nowrap; }
+.profile-actions .lg-button { border-radius: 999px; padding-inline: 12px; white-space: nowrap; text-decoration: none; }
 .profile-actions .email-action { min-width: 96px; --lg-fill: var(--fill); }
 
 .news-list, .award-list, .education-list, .education-stages, .education-departments, .service-list { list-style: none; }

@@ -1,6 +1,93 @@
+diff --git a/node_modules/glisse/dist/index.cjs b/node_modules/glisse/dist/index.cjs
+--- a/node_modules/glisse/dist/index.cjs
++++ b/node_modules/glisse/dist/index.cjs
+@@ -4354,7 +4354,7 @@
+ // src/button.tsx
+ /** How wide it's laid out, to the fraction of a pixel, whatever a press has scaled it to. */
+ const widthOf = (el) => parseFloat(getComputedStyle(el).width) || el.offsetWidth;
+-const Button = /* @__PURE__ */ (0, react.forwardRef)(function Button({ icon, variant = "glass", destructive, tint, loading, size, children, className, style, type = "button", onClick, ...props }, forwardedRef) {
++const Button = /* @__PURE__ */ (0, react.forwardRef)(function Button({ icon, variant = "glass", destructive, tint, loading, size, children, className, style, type, onClick, ...props }, forwardedRef) {
+ 	const ref = (0, react.useRef)(null);
+ 	(0, react.useImperativeHandle)(forwardedRef, () => ref.current);
+ 	usePress(ref);
+@@ -4456,9 +4456,9 @@
+ 		size,
+ 		spin
+ 	]);
+-	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
++	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(props.href != null ? "a" : "button", {
+ 		ref,
+-		type,
++		type: props.href != null ? type : type ?? "button",
+ 		className: cx("lg-glass lg-button", className),
+ 		"data-icon": icon == null ? void 0 : children == null ? "only" : "",
+ 		"data-variant": variant === "glass" ? void 0 : variant,
+diff --git a/node_modules/glisse/dist/index.d.cts b/node_modules/glisse/dist/index.d.cts
+--- a/node_modules/glisse/dist/index.d.cts
++++ b/node_modules/glisse/dist/index.d.cts
+@@ -1,5 +1,5 @@
+ 
+-import { ButtonHTMLAttributes, CSSProperties, ElementType, ForwardRefExoticComponent, HTMLAttributes, InputHTMLAttributes, LiHTMLAttributes, ReactElement, ReactNode, RefAttributes, SelectHTMLAttributes } from "react";
++import { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ElementType, ForwardRefExoticComponent, HTMLAttributes, InputHTMLAttributes, LiHTMLAttributes, ReactElement, ReactNode, RefAttributes, SelectHTMLAttributes } from "react";
+ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+   /** Shown before the label. On its own, the button is a circle; give it an `aria-label`. */
+   icon?: ReactNode;
+@@ -14,7 +14,9 @@
+   /** Its height: `sm` 28, `md` 32 or `lg` 40 px. With none, its own, or the `size` of the Modal it's in. */
+   size?: "sm" | "md" | "lg";
+ }
+-export declare const Button: ForwardRefExoticComponent<ButtonProps & RefAttributes<HTMLButtonElement>>;
++type LinkButtonProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "icon" | "size" | "variant" | "tint" | "destructive"> & { href: string };
++export declare const Button: ForwardRefExoticComponent<ButtonProps & RefAttributes<HTMLButtonElement>> &
++  ForwardRefExoticComponent<LinkButtonProps & RefAttributes<HTMLAnchorElement>>;
+ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "checked" | "defaultChecked" | "onChange"> {
+   checked?: boolean;
+   defaultChecked?: boolean;
+diff --git a/node_modules/glisse/dist/index.d.ts b/node_modules/glisse/dist/index.d.ts
+--- a/node_modules/glisse/dist/index.d.ts
++++ b/node_modules/glisse/dist/index.d.ts
+@@ -1,5 +1,5 @@
+ 
+-import { ButtonHTMLAttributes, CSSProperties, ElementType, ForwardRefExoticComponent, HTMLAttributes, InputHTMLAttributes, LiHTMLAttributes, ReactElement, ReactNode, RefAttributes, SelectHTMLAttributes } from "react";
++import { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ElementType, ForwardRefExoticComponent, HTMLAttributes, InputHTMLAttributes, LiHTMLAttributes, ReactElement, ReactNode, RefAttributes, SelectHTMLAttributes } from "react";
+ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+   /** Shown before the label. On its own, the button is a circle; give it an `aria-label`. */
+   icon?: ReactNode;
+@@ -14,7 +14,9 @@
+   /** Its height: `sm` 28, `md` 32 or `lg` 40 px. With none, its own, or the `size` of the Modal it's in. */
+   size?: "sm" | "md" | "lg";
+ }
+-export declare const Button: ForwardRefExoticComponent<ButtonProps & RefAttributes<HTMLButtonElement>>;
++type LinkButtonProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "icon" | "size" | "variant" | "tint" | "destructive"> & { href: string };
++export declare const Button: ForwardRefExoticComponent<ButtonProps & RefAttributes<HTMLButtonElement>> &
++  ForwardRefExoticComponent<LinkButtonProps & RefAttributes<HTMLAnchorElement>>;
+ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "checked" | "defaultChecked" | "onChange"> {
+   checked?: boolean;
+   defaultChecked?: boolean;
 diff --git a/node_modules/glisse/dist/index.js b/node_modules/glisse/dist/index.js
 --- a/node_modules/glisse/dist/index.js
 +++ b/node_modules/glisse/dist/index.js
+@@ -4353,7 +4353,7 @@
+ // src/button.tsx
+ /** How wide it's laid out, to the fraction of a pixel, whatever a press has scaled it to. */
+ const widthOf = (el) => parseFloat(getComputedStyle(el).width) || el.offsetWidth;
+-const Button = /* @__PURE__ */ forwardRef(function Button({ icon, variant = "glass", destructive, tint, loading, size, children, className, style, type = "button", onClick, ...props }, forwardedRef) {
++const Button = /* @__PURE__ */ forwardRef(function Button({ icon, variant = "glass", destructive, tint, loading, size, children, className, style, type, onClick, ...props }, forwardedRef) {
+ 	const ref = useRef(null);
+ 	useImperativeHandle(forwardedRef, () => ref.current);
+ 	usePress(ref);
+@@ -4455,9 +4455,9 @@
+ 		size,
+ 		spin
+ 	]);
+-	return /* @__PURE__ */ jsxs("button", {
++	return /* @__PURE__ */ jsxs(props.href != null ? "a" : "button", {
+ 		ref,
+-		type,
++		type: props.href != null ? type : type ?? "button",
+ 		className: cx("lg-glass lg-button", className),
+ 		"data-icon": icon == null ? void 0 : children == null ? "only" : "",
+ 		"data-variant": variant === "glass" ? void 0 : variant,
 @@ -6646,6 +6646,23 @@
  };
  function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options, bendsBackdrop, select, ahead = true) {

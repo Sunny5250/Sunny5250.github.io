@@ -2,6 +2,7 @@ import { Button } from 'glisse'
 import { useEffect, useRef, useState } from 'react'
 import { awards, education, news, profile, service, type NewsItem } from './data'
 import { Disclosure } from './Disclosure'
+import { ContentLink } from './ContentLink'
 import { Icon } from './Icon'
 import './sections.css'
 
@@ -31,9 +32,8 @@ function ProfileActions() {
       {[scholar, github].map(contact => {
         const isScholar = contact === scholar
         return (
-          <Button key={contact.href} size="md" role="link" aria-label={contact.label}
-            data-href={contact.href} icon={<Icon name={isScholar ? 'scholar' : 'github'} />}
-            onClick={() => window.open(contact.href, '_blank', 'noopener,noreferrer')}>
+          <Button key={contact.href} size="md" href={contact.href} target="_blank" rel="noopener noreferrer"
+            aria-label={contact.label} icon={<Icon name={isScholar ? 'scholar' : 'github'} />}>
             {isScholar ? 'Scholar' : contact.label}
           </Button>
         )
@@ -59,7 +59,7 @@ export function Intro() {
       <div className="profile-body">
         <p className="profile-research">My research focuses on computer vision, multimodal learning, and embodied AI.</p>
         <p className="profile-biography">
-          {profile.biographyBeforeAdvisor}<a href={profile.advisor.href}>{profile.advisor.label}</a>{profile.biographyAfterAdvisor}
+          {profile.biographyBeforeAdvisor}<ContentLink href={profile.advisor.href}>{profile.advisor.label}</ContentLink>{profile.biographyAfterAdvisor}
         </p>
       </div>
       <ProfileActions />
@@ -78,7 +78,7 @@ function NewsEntry({ item }: { item: NewsItem }) {
     <li className="dated-row news-entry">
       <time dateTime={date} className="section-date">{date}</time>
       <p>
-        {link && nameAt !== -1 ? <>{text.slice(0, nameAt)}<a href={link.href}>{link.label}</a>{text.slice(nameAt + link.label.length)}</> : text}
+        {link && nameAt !== -1 ? <>{text.slice(0, nameAt)}<ContentLink href={link.href}>{link.label}</ContentLink>{text.slice(nameAt + link.label.length)}</> : text}
         {' '}<span className="news-outlet"><strong>{venue}</strong>.</span>
       </p>
     </li>
@@ -113,9 +113,9 @@ function Education() {
           <li className="education-entry" key={university.name}>
             <div className="education-logo-frame"><img {...university.logo} className="education-logo" loading="lazy" decoding="async" /></div>
             <div className="education-information">
-              <h3><a href={university.href}>{university.name}</a></h3>
+              <h3><ContentLink href={university.href}>{university.name}</ContentLink></h3>
               <ul className="education-departments">
-                {university.departments.map(department => <li key={department.href}><a href={department.href}>{department.label}</a></li>)}
+                {university.departments.map(department => <li key={department.href}><ContentLink href={department.href}>{department.label}</ContentLink></li>)}
               </ul>
               <ul className="education-stages">
                 {university.stages.map(stage => (
