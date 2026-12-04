@@ -1,25 +1,33 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, Glass, SegmentedControl, Toolbar } from 'glisse'
+import { Button, Glass, SegmentedControl } from 'glisse'
 import { papers, profile, type Paper } from './data'
 import './publications.css'
 
-const filterItems = [
+const filterOptions = [
   { value: 'all', label: 'All' },
   { value: 'first-author', label: `First-Author (${papers.filter(paper => paper.role === 'first-author').length})` },
   { value: 'anomaly-detection', label: 'Anomaly Detection', compactLabel: 'Anomaly Det.' },
   { value: 'generation', label: 'Generation' },
-].map(({ value, label, compactLabel }) => ({
+]
+
+const filterItems = filterOptions.map(({ value, label, compactLabel }) => ({
   value,
   label: (
     <span className="publication-filter-label">
       {compactLabel ? <>
-        <span className="visually-hidden">{label}</span>
-        <span className="publication-filter-wide" aria-hidden="true">{label}</span>
-        <span className="publication-filter-compact" aria-hidden="true">{compactLabel}</span>
+        <span className="publication-filter-wide">{label}</span>
+        <span className="publication-filter-compact">{compactLabel}</span>
       </> : label}
     </span>
   ),
 }))
+
+// Glisse 1.0 accepts a visual label per item but does not forward an accessible name.
+function nameFilterOptions(control: HTMLDivElement | null) {
+  control?.querySelectorAll('[role="radio"]').forEach((option, index) => {
+    option.setAttribute('aria-label', filterOptions[index].label)
+  })
+}
 
 type IndexedPaper = { paper: Paper; index: number }
 type OpenFigure = (index: number, opener: HTMLElement) => void
@@ -89,7 +97,7 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: IndexedPaper & { e
           aria-haspopup="dialog"
           onClick={open}
         >
-          Zoom
+          {paper.role === 'first-author' ? 'Zoom' : undefined}
         </Button>
       </div>
     </figure>
@@ -117,9 +125,11 @@ function Publication({ paper, index, eager = false, onOpenFigure }: IndexedPaper
             </span>
           ))}
         </p>
-        <div className="publication-resources">
-          <Toolbar items={[paper.links]} aria-label={`Resources for ${paper.title}`} />
-        </div>
+        <ul className="publication-resources" aria-label={`Resources for ${paper.title}`}>
+          {paper.links.map(link => (
+            <li key={link.label}><a href={link.href}>{link.label}</a></li>
+          ))}
+        </ul>
       </div>
       {!first && figure}
     </article>
@@ -208,10 +218,11 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
           <h2 className="section-heading" id="publications-heading">Publications</h2>
           <span className="publication-count" aria-live="polite">{matches.length} {matches.length === 1 ? 'paper' : 'papers'}</span>
         </div>
-        <div className="publication-filter-scroll">
+        <div className="publication-filter-wrap">
           <SegmentedControl
             className="publication-filters"
-            size="sm"
+            size="lg"
+            ref={nameFilterOptions}
             aria-label="Filter publications"
             items={filterItems}
             value={filter}
@@ -246,7 +257,7 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
           <div className="publications-archive" hidden={!archiveMatches}>
             <div className="publication-archive-header">
               <Button
-                size="sm"
+                size="md"
                 icon={<DisclosureIcon expanded={archiveOpen} />}
                 aria-expanded={archiveOpen}
                 aria-controls="archived-publications"

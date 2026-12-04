@@ -31,6 +31,11 @@ const directions: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
+function setInitialFocus(button: HTMLButtonElement | null) {
+  // Glisse calls showModal() after mount. Let the native dialog focus this control.
+  button?.setAttribute('autofocus', '');
+}
+
 export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   const [lastIndex, setLastIndex] = useState(0);
   // Keep the figure in the native dialog while Glisse finishes closing it.
@@ -113,7 +118,6 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   function startPan(event: PointerEvent<HTMLDivElement>) {
     const view = event.currentTarget;
     if (!zoomed || event.target !== image.current || event.button !== 0 || event.pointerType === 'touch') return;
-    view.focus({ preventScroll: true });
     view.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: view.scrollLeft, top: view.scrollTop };
     setMoving(true);
@@ -145,7 +149,7 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
       onOpenChange={open => { if (!open) onClose(); }}
       onKeyDown={handleKeys}
       aria-describedby="gallery-caption"
-      size="sm"
+      size="lg"
     >
       <Modal.Header className="gallery-header">
         <Modal.Title className="gallery-title">Publication figure</Modal.Title>
@@ -153,7 +157,7 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
           <Button ref={zoomButton} disabled={!fullSize || hasError || zoom >= 8} onClick={enlarge}>Zoom in</Button>
           <Button disabled={!zoomed} onClick={fit}>Fit</Button>
         </div>
-        <Modal.Close aria-label="Close figure preview" autoFocus />
+        <Modal.Close aria-label="Close figure preview" ref={setInitialFocus} />
       </Modal.Header>
       <Modal.Body className="gallery-body">
         <div className="gallery-viewport" style={viewportStyle}>
@@ -165,7 +169,7 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
             role="region"
             aria-label="Figure canvas"
             aria-describedby={zoomed ? 'gallery-pan-help' : undefined}
-            tabIndex={zoomed ? 0 : -1}
+            tabIndex={zoomed ? 0 : undefined}
             onPointerDown={startPan}
             onPointerMove={pan}
             onLostPointerCapture={endPan}
@@ -194,9 +198,9 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
         <span className="gallery-announcement" role="status">{zoomed ? `Enlarged to ${zoom} times fit size.` : 'Fit size.'}</span>
       </Modal.Body>
       <Modal.Footer className="gallery-footer">
-        <Button onClick={() => navigate(-1)}>Previous</Button>
+        <Button className="gallery-previous" onClick={() => navigate(-1)}>Previous</Button>
         <span className="gallery-counter" aria-live="polite">{current + 1} / {papers.length}</span>
-        <Button onClick={() => navigate(1)}>Next</Button>
+        <Button className="gallery-next" onClick={() => navigate(1)}>Next</Button>
         <Button className="gallery-original" onClick={() => window.open(figure.href, '_blank', 'noopener,noreferrer')}>Open original</Button>
       </Modal.Footer>
     </Modal>

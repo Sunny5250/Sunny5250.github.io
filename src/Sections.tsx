@@ -20,7 +20,7 @@ export function Intro() {
     <section className="hero-bento" id="profile" aria-labelledby="profile-heading">
       <Glass variant="regular" className="intro-card">
         <div className="portrait-frame">
-          <img {...profile.portrait} className="profile-portrait" fetchPriority="high" />
+          <img {...profile.portrait} className="profile-portrait" {...{ fetchpriority: 'high' }} />
         </div>
         <div className="profile-identity">
           <h1 id="profile-heading" className="profile-name">
@@ -40,7 +40,8 @@ export function Intro() {
             <li key={contact.label}>
               <Button
                 role="link"
-                size="sm"
+                size="lg"
+                aria-label={contact.label}
                 variant={index === 0 ? 'filled' : 'glass'}
                 icon={<Icon name={contactIcons[index]} />}
                 onClick={() => {
@@ -48,28 +49,35 @@ export function Intro() {
                   else window.open(contact.href, '_blank', 'noopener,noreferrer')
                 }}
               >
-                {contact.label}
+                {contact.label === 'Google Scholar' ? (
+                  <>
+                    <span className="scholar-label">{contact.label}</span>
+                    <span className="scholar-label-compact">Scholar</span>
+                  </>
+                ) : contact.label}
               </Button>
             </li>
           ))}
         </ul>
       </Glass>
       <Glass variant="regular" tint="rgb(228 240 255 / 0.22)" className="focus-card">
-        <header className="focus-heading">
-          <h2>Research Focus</h2>
-          <span className="focus-location">SHANGHAI · CN</span>
-        </header>
-        <ul className="research-directions">
-          {profile.research.map((direction, index) => (
-            <li key={direction}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                <path d={directionPaths[index]} />
-              </svg>
-              <span>{direction}</span>
-              <span className="focus-index">{String(index + 1).padStart(2, '0')}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="focus-content">
+          <header className="focus-heading">
+            <h2>Research Focus</h2>
+            <span className="focus-location">SHANGHAI · CN</span>
+          </header>
+          <ul className="research-directions">
+            {profile.research.map((direction, index) => (
+              <li key={direction}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                  <path d={directionPaths[index]} />
+                </svg>
+                <span>{direction}</span>
+                <span className="focus-index">{String(index + 1).padStart(2, '0')}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <dl className="research-stats">
           <div><dt>Publications</dt><dd>{papers.length}</dd></div>
           <div><dt>Expected Ph.D.</dt><dd>{expectedYear}</dd></div>
@@ -119,7 +127,7 @@ export function News() {
         <header className="news-heading">
           <h2 className="section-heading" id="news-heading">Latest News</h2>
           <Button
-            size="sm"
+            size="md"
             className="news-archive-toggle"
             icon={<Icon name="chevron" />}
             aria-expanded={showArchive}
@@ -192,10 +200,10 @@ function AwardsAndService() {
                     </div>
                     {institution && (
                       <p lang="zh-Hans" className="award-original">
-                        {institution}{title && <><wbr /><span> · {title}</span></>}
+                        {institution}{title && <>{' '}<span>· {title}</span></>}
                       </p>
                     )}
-                    {item.college && <p className="award-college">{item.college}</p>}
+                    {!institution && item.college && <p className="award-college">{item.college}</p>}
                   </li>
                 )
               })}

@@ -1,8 +1,18 @@
 .gallery-dialog {
   --lg-modal-width: 1120px;
   --lg-modal-radius: 24px;
+  --lg-scrim: rgb(15 26 40 / 0.34);
   overflow: hidden;
   scrollbar-gutter: auto;
+}
+
+.gallery-dialog::backdrop {
+  backdrop-filter: blur(2px);
+}
+
+/* Glisse locks the document and compensates for its scrollbar until close. */
+html:has(.gallery-dialog[open]) {
+  overscroll-behavior: none;
 }
 
 /* The native modal owns focus and its material. Reserve its scroll behavior for the image. */
@@ -72,13 +82,28 @@
   overflow: clip;
 }
 
+/* Glisse draws the scroll thumb separately. Keep the viewport's box stable
+   when its ResizeObserver switches the scroller between Fit and Zoom. */
+.gallery-dialog .gallery-canvas > .lg-scroll-view {
+  scrollbar-width: none;
+  margin-inline-end: 0;
+}
+
+.gallery-canvas > .lg-scroll-view::-webkit-scrollbar {
+  display: none;
+}
+
 .gallery-canvas > .lg-scroll-view[data-zoomed] {
   display: block;
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-.gallery-canvas > .lg-scroll-view:focus-visible {
+.gallery-canvas > .lg-scroll-view:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.gallery-canvas > .lg-scroll-view[data-zoomed]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -164,10 +189,17 @@
   }
 
   .gallery-dialog .gallery-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    justify-items: center;
     padding-inline: 12px;
   }
 
+  .gallery-previous { justify-self: end; }
+  .gallery-next { justify-self: start; }
+
   .gallery-original {
+    grid-column: 1 / -1;
     margin-inline-start: 0;
   }
 }

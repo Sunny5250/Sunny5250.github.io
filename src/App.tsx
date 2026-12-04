@@ -22,7 +22,7 @@ const toolbarContacts = profile.contacts.map(({ label, href }, index) => ({
 function useSectionNavigation() {
   const [active, setActive] = useState('profile')
   const header = useRef<HTMLElement>(null)
-  const pinnedSection = useRef<string | null>(null)
+  const pinnedSection = useRef<{ id: string; arrived: boolean } | null>(null)
 
   useEffect(() => {
     const sections = navIds.map(id => document.getElementById(id)!)
@@ -36,31 +36,42 @@ function useSectionNavigation() {
 
     function update() {
       frame = 0
-      const line = chrome.getBoundingClientRect().bottom + 27
+      const bounds = chrome.getBoundingClientRect()
+      const anchorOffset = Math.ceil(bounds.height) + 18 + 'px'
+      const rootStyle = document.documentElement.style
+      if (rootStyle.getPropertyValue('--anchor-offset') !== anchorOffset) {
+        rootStyle.setProperty('--anchor-offset', anchorOffset)
+      }
+      const line = bounds.bottom + 27
       const positions = sections.map(section => section.getBoundingClientRect())
       const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2
       let index = 0
       for (let current = 1; current < positions.length; current++) {
         if (positions[current].top <= line) index = current
       }
-      if (atEnd) index = positions.length - 1
+      const last = positions.length - 1
+      const education = last - 1
+      const sharedRow = Math.abs(positions[education].top - positions[last].top) < 2
+      // Use the reading order for the two cards sharing a row. An explicit
+      // click or link may still select either card at that same scroll position.
+      if (sharedRow && (index >= education || atEnd)) index = education
+      else if (atEnd) index = last
 
-      const requested = navIds.indexOf(pinnedSection.current || '')
-      if (requested >= 0) {
+      const pinned = pinnedSection.current
+      if (pinned) {
+        const requested = navIds.indexOf(pinned.id)
         const box = positions[requested]
-        const sharedRow = requested >= 3 && Math.abs(positions[3].top - positions[4].top) < 2
-        if (box.bottom > line && (atEnd || (sharedRow && box.top <= line))) index = requested
+        const sameRow = sharedRow && requested >= education && index >= education
+        if (box.bottom > line && (atEnd || sameRow)) index = requested
+        if (index === requested) pinned.arrived = true
+        else if (pinned.arrived) pinnedSection.current = null
       }
       setActive(navIds[index])
     }
 
-    function sizeChanged() {
-      document.documentElement.style.setProperty('--anchor-offset', chrome.offsetHeight + 18 + 'px')
-      schedule()
-    }
-
     function followHash() {
-      pinnedSection.current = navIds.includes(location.hash.slice(1)) ? location.hash.slice(1) : null
+      const id = location.hash.slice(1)
+      pinnedSection.current = navIds.includes(id) ? { id, arrived: false } : null
       schedule()
     }
 
@@ -73,7 +84,8 @@ function useSectionNavigation() {
       if (!event.defaultPrevented && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) release()
     }
 
-    const observer = new ResizeObserver(sizeChanged)
+    // Defer layout reads and CSS writes until after ResizeObserver delivery.
+    const observer = new ResizeObserver(schedule)
     observer.observe(chrome)
     observer.observe(document.getElementById('main-content')!)
     sections.forEach(section => observer.observe(section))
@@ -83,7 +95,6 @@ function useSectionNavigation() {
     window.addEventListener('touchmove', release, { passive: true })
     window.addEventListener('keydown', releaseOnKey)
     document.addEventListener('toggle', schedule, true)
-    sizeChanged()
     followHash()
     const initialTarget = document.getElementById(location.hash.slice(1))
     const initialFrame = initialTarget && !initialTarget.closest('[hidden]') && !initialTarget.closest('details:not([open])')
@@ -105,8 +116,8 @@ function useSectionNavigation() {
 
   function goToSection(value: string) {
     const section = document.getElementById(value)
-    if (!section) return
-    pinnedSection.current = value
+    if (!section || !navIds.includes(value)) return
+    pinnedSection.current = { id: value, arrived: false }
     setActive(value)
     if (location.hash !== '#' + value) history.pushState(null, '', '#' + value)
     section.scrollIntoView({ block: 'start' })
@@ -122,6 +133,7 @@ export function App() {
 
   function openFigure(index: number, control: HTMLElement) {
     opener.current = control
+    control.focus({ preventScroll: true })
     setFigureIndex(index)
   }
 
@@ -134,14 +146,18 @@ export function App() {
     <>
       <img className="atmosphere" src="/assets/img/liquid-atmosphere.svg" alt="" aria-hidden="true" data-glisse-backdrop="" />
       <a href="#main-content" className="skip-link">Skip to content</a>
-      <header className="site-header content-shell" ref={header}>
-        <Toolbar aria-label="Homepage toolbar" className="site-toolbar" items={[
-          <ToolbarTitle title="Yuxuan Lin" subtitle="Fudan CS & AI" />,
-          'spacer',
-          <SegmentedControl aria-label="Primary navigation" className="site-navigation" size="sm"
-            items={navItems} value={active} onValueChange={goToSection} />,
-          toolbarContacts,
-        ]} />
+      <header className="site-header" ref={header}>
+        <div className="content-shell">
+          <Toolbar aria-label="Homepage toolbar" className="site-toolbar" items={[
+            <ToolbarTitle title="Yuxuan Lin" subtitle="Fudan CS & AI" />,
+            'spacer',
+            <div className="site-navigation-slot">
+              <SegmentedControl aria-label="Primary navigation" className="site-navigation" size="lg"
+                items={navItems} value={active} onValueChange={goToSection} />
+            </div>,
+            toolbarContacts,
+          ]} />
+        </div>
       </header>
       <main className="content-shell page-content" id="main-content" tabIndex={-1}>
         <Intro />
