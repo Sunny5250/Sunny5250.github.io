@@ -1,0 +1,142 @@
+diff --git a/node_modules/glisse/dist/index.js b/node_modules/glisse/dist/index.js
+--- a/node_modules/glisse/dist/index.js
++++ b/node_modules/glisse/dist/index.js
+@@ -6646,6 +6646,23 @@
+ };
+ function attach({ bar, glass, thumb, labels, lensed, lens, tint, row }, options, bendsBackdrop, select, ahead = true) {
+ 	const tabs = [...labels.querySelectorAll(".lg-tab")];
++	// Opt-in only. Equal-slot segmented controls retain their original geometry.
++	const intrinsic = !thumb && bar.hasAttribute("data-intrinsic-tabs");
++	let slots = [];
++	let ordered = [];
++	let baseIndex = 0;
++	const anchor = (index) => slots[index]?.center ?? index * slot;
++	const widthAt = (center) => {
++		const i = ordered.findIndex((s) => s.center >= center);
++		if (i === -1) return ordered[ordered.length - 1].width;
++		if (i === 0) return ordered[0].width;
++		const a = ordered[i - 1], b = ordered[i];
++		return a.width + (b.width - a.width) * (center - a.center) / (b.center - a.center);
++	};
++	const hitSlot = (point) => {
++		const i = ordered.findIndex((s, i) => i + 1 < ordered.length && point < (s.right + ordered[i + 1].left) / 2);
++		return ordered[i < 0 ? ordered.length - 1 : i].index;
++	};
+ 	let slot = 0;
+ 	let width = 0;
+ 	let height = 0;
+@@ -6664,20 +6681,51 @@
+ 	const refraction = createLens(lens, lensed, options, labels);
+ 	const backdrop = bendsBackdrop && refractsBackdrop() ? createBackdropLens(lens, options) : null;
+ 	let lensing = false;
+-	const mark = () => bar.toggleAttribute("data-away", active < 0 || Math.abs(state.x - active * slot) > .5);
++	const mark = () => bar.toggleAttribute("data-away", active < 0 || Math.abs(state.x - anchor(active)) > .5);
++	const setBase = (index) => {
++		if (!slots[index]) return;
++		baseIndex = index;
++		const nextWidth = slots[index].width - 2 * inset;
++		if (nextWidth <= 0 || nextWidth === width) return;
++		width = nextWidth;
++		lens.style.width = tint.style.width = width + "px";
++		// Leave the native optical maps fixed while dragging; refit on selection.
++		if (lensing) {
++			refraction.refit();
++			backdrop?.refit();
++		}
++	};
+ 	const measure = () => {
+ 		const style = getComputedStyle(bar);
+ 		padding = parseFloat(style.paddingLeft) || 0;
+ 		slot = (bar.clientWidth - padding - (parseFloat(style.paddingRight) || 0)) / tabs.length;
+ 		inset = parseFloat(style.getPropertyValue("--lg-thumb-inset")) || 0;
+-		width = slot - 2 * inset;
++		if (intrinsic && tabs.length) {
++			const box = bar.getBoundingClientRect();
++			const cssWidth = parseFloat(style.width) + (style.boxSizing === "border-box" ? 0 : padding + parseFloat(style.paddingRight));
++			const scale = box.width / cssWidth || 1;
++			slots = tabs.map((tab, index) => {
++				const rect = tab.getBoundingClientRect();
++				const left = (rect.left - box.left) / scale - padding;
++				const width = rect.width / scale;
++				return { index, left, width, right: left + width, center: left + width / 2 };
++			});
++			ordered = [...slots].sort((a, b) => a.center - b.center);
++			// The clipped tint has its own flex row. Give both copies the layout
++			// width of the real labels, including on bars using space-between.
++			lensed.style.width = getComputedStyle(labels).width;
++			row.style.width = (cssWidth - padding - parseFloat(style.paddingRight)) + "px";
++			setBase(Math.min(baseIndex, tabs.length - 1));
++		} else width = slot - 2 * inset;
+ 		height = lens.offsetHeight;
+ 		growX = parseFloat(style.getPropertyValue("--lg-lens-grow-x")) || 0;
+ 		growY = parseFloat(style.getPropertyValue("--lg-lens-grow-y")) || 0;
+ 	};
+ 	const paint = () => {
+-		const { x, lift } = state;
+-		const sx = 1 + growX / width * lift;
++		const { lift } = state;
++		const x = slots.length ? state.x - inset - width / 2 : state.x;
++		const restWidth = slots.length ? widthAt(state.x) - 2 * inset : width;
++		const sx = (restWidth + growX * lift) / width;
+ 		const sy = 1 + growY / height * lift;
+ 		const transform = `translateX(${x}px) scale(${sx}, ${sy})`;
+ 		lens.style.transform = tint.style.transform = transform;
+@@ -6721,14 +6769,19 @@
+ 		const show = active >= 0;
+ 		if (show) delete bar.dataset.hidden;
+ 		else bar.dataset.hidden = "";
+-		if (show) move(active * slot, false, instant || !shown);
++		if (show) {
++			if (intrinsic) setBase(active);
++			move(anchor(active), false, instant || !shown);
++			if (intrinsic) paint();
++		}
+ 		shown = show;
+ 	};
+-	const position = (event) => clamp$1(gesture.anchor + (event.clientX - gesture.x) / gesture.scale, 0, slot * (tabs.length - 1));
++	const position = (event) => clamp$1(gesture.anchor + (event.clientX - gesture.x) / gesture.scale, ordered[0]?.center ?? 0, ordered[ordered.length - 1]?.center ?? slot * (tabs.length - 1));
+ 	const light = (event, box, scale) => {
+ 		const x = (event.clientX - box.left) / scale;
+ 		glass.style.setProperty("--lg-x", `${clamp$1(x / (box.width / scale) * 100, 0, 100)}%`);
+-		lens.style.setProperty("--lg-x", `${clamp$1((x - padding - inset - state.x) / width * 100, 0, 100)}%`);
++		const left = slots.length ? state.x - width / 2 : inset + state.x;
++		lens.style.setProperty("--lg-x", `${clamp$1((x - padding - left) / width * 100, 0, 100)}%`);
+ 	};
+ 	const release = () => {
+ 		const old = gesture;
+@@ -6755,7 +6808,7 @@
+ 		gesture = {
+ 			id: event.pointerId,
+ 			x: event.clientX,
+-			anchor: tabs.indexOf(tab) * slot,
++			anchor: anchor(tabs.indexOf(tab)),
+ 			moved: false,
+ 			box,
+ 			scale: bar.offsetWidth && box.width ? box.width / bar.offsetWidth : 1,
+@@ -6782,7 +6835,7 @@
+ 	const onPointerEnd = (event) => {
+ 		if (event.pointerId !== gesture?.id) return;
+ 		if (event.type === "lostpointercapture" && event.target !== bar) return;
+-		const index = Math.round(position(event) / slot);
++		const index = slots.length ? hitSlot(gesture.moved ? (event.clientX - gesture.box.left) / gesture.scale - padding : gesture.anchor) : Math.round(position(event) / slot);
+ 		const { moved, box } = release();
+ 		const near = event.clientY >= box.top - 24 && event.clientY <= box.bottom + 24;
+ 		if (event.type === "pointerup" && (moved || near)) {
+@@ -6850,6 +6903,7 @@
+ 	document.addEventListener("visibilitychange", onVisibilityChange);
+ 	window.addEventListener("blur", reset);
+ 	observer.observe(bar);
++	if (intrinsic) tabs.forEach((tab) => observer.observe(tab));
+ 	const ready = ahead ? rehearse$2(bar, options, bendsBackdrop, () => gesture ? -1 : active) : () => {};
+ 	return {
+ 		setActive(index) {
+@@ -6861,7 +6915,8 @@
+ 		hold(amount) {
+ 			fit();
+ 			bar.dataset.lifted = bar.dataset.refracting = lens.dataset.pressed = "";
+-			x.set((active + (active ? -amount : amount) / 2) * slot, true);
++			const neighbor = active ? active - 1 : Math.min(1, tabs.length - 1);
++			x.set(anchor(active) + (anchor(neighbor) - anchor(active)) * amount / 2, true);
+ 			lift.set(amount, true);
+ 		},
+ 		destroy() {

@@ -91,6 +91,19 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
   const [expanded, setExpanded] = useState(false)
   const [target, setTarget] = useState<{ id: string; focus: boolean } | null>(null)
   const showAll = filter === 'all'
+  const section = useRef<HTMLElement>(null)
+  const filterBar = useRef<HTMLDivElement>(null)
+  const firstGroup = useRef<HTMLDivElement>(null)
+
+  function chooseFilter(value: string) {
+    const next = value === 'first-author' ? 'first-author' : 'all'
+    // After hiding the co-authors, keep a matching paper in view.
+    if (next === 'first-author' && filterBar.current && firstGroup.current &&
+        firstGroup.current.getBoundingClientRect().bottom <= filterBar.current.getBoundingClientRect().bottom) {
+      section.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    setFilter(next)
+  }
 
   useEffect(() => {
     function reveal(hash: string, focus: boolean) {
@@ -139,23 +152,21 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
   }, [target])
 
   return (
-    <section id="publications" aria-labelledby="publications-heading">
-      <div className="section-head publications-head">
-        <h2 className="section-heading" id="publications-heading">Publications</h2>
-        <SegmentedControl className="publication-filters" size="md" aria-label="Filter publications"
-          items={filterItems} value={filter} onValueChange={value => setFilter(value === 'first-author' ? value : 'all')} />
-      </div>
+    <section ref={section} className="publications" id="publications" aria-labelledby="publications-heading">
+      <h2 className="section-heading publications-heading" id="publications-heading">Publications</h2>
+      <SegmentedControl ref={filterBar} className="publication-filters" size="md" aria-label="Filter publications"
+        items={filterItems} value={filter} onValueChange={chooseFilter} />
 
-      <div className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
+      <div ref={firstGroup} className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
         <h3 className="publication-group-heading" id="first-author-heading">First-Author Papers</h3>
-        <div className="group-card">
+        <div className="group-card" data-glisse-backdrop="">
           <PublicationList entries={firstAuthor} eager onOpenFigure={onOpenFigure} />
         </div>
       </div>
 
       <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading" hidden={!showAll}>
         <h3 className="publication-group-heading" id="coauthored-heading">Co-Authored Papers</h3>
-        <div className="group-card">
+        <div className="group-card" data-glisse-backdrop="">
           <PublicationList entries={recent} eager={false} onOpenFigure={onOpenFigure} />
           <Disclosure id="archived-publications" open={expanded}
             label={`${expanded ? 'Hide' : 'Show'} ${older.length} more papers (ICRA 2025 & 2024 archive)`}

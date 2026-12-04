@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, Toolbar } from 'glisse'
+import { Button, TabBar, Toolbar } from 'glisse'
 import { Icon } from './Icon'
 import { profile } from './data'
 
@@ -73,7 +73,7 @@ export function Navigation() {
         setActive(requested.current)
         return
       }
-      const readingLine = offset + 3
+      const readingLine = offset + 6
       const current = sections.filter(section => section.getBoundingClientRect().top <= readingLine).at(-1)
       const atEnd = window.scrollY > 0 && window.scrollY + innerHeight >= root.scrollHeight - 2
       setActive(atEnd ? 'service' : current?.id ?? 'profile')
@@ -84,6 +84,9 @@ export function Navigation() {
     function manual() {
       requested.current = null
       schedule()
+    }
+    function scrollBarPress(event: PointerEvent) {
+      if (event.target === document.documentElement && event.clientX >= document.documentElement.clientWidth) manual()
     }
     function releaseOnKey(event: KeyboardEvent) {
       if (!event.defaultPrevented && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) manual()
@@ -98,7 +101,7 @@ export function Navigation() {
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('wheel', manual, { passive: true })
     window.addEventListener('touchmove', manual, { passive: true })
-    window.addEventListener('pointerdown', manual, { passive: true })
+    window.addEventListener('pointerdown', scrollBarPress, { passive: true })
     window.addEventListener('keydown', releaseOnKey)
     window.addEventListener('hashchange', followLocation)
     requested.current = items.find(item => item.href === location.hash)?.value ?? null
@@ -111,7 +114,7 @@ export function Navigation() {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('wheel', manual)
       window.removeEventListener('touchmove', manual)
-      window.removeEventListener('pointerdown', manual)
+      window.removeEventListener('pointerdown', scrollBarPress)
       window.removeEventListener('keydown', releaseOnKey)
       window.removeEventListener('hashchange', followLocation)
     }
@@ -135,11 +138,27 @@ export function Navigation() {
         event.preventDefault()
         scrollToSection('profile')
       }} />
-      <nav className="site-nav" aria-label="Primary navigation">
-        <Toolbar aria-label="Page sections" items={[items.map(({ label, value }) => ({
-          label, pressed: active === value, onSelect: () => scrollToSection(value),
-        }))]} />
-      </nav>
+      <Toolbar className="site-nav" aria-label="Page sections" items={[
+        <TabBar className="site-tabs" data-intrinsic-tabs="" aria-label="Primary navigation"
+          items={items} value={active} onValueChange={scrollToSection}
+          onClick={event => {
+            // Glisse already selected the section. Let modified clicks open the real link.
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault()
+          }}
+          onKeyDown={event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+            const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>(':scope > .lg-tab-labels[role="none"] > a'))
+            const current = links.indexOf(document.activeElement as HTMLAnchorElement)
+            if (current < 0) return
+            const destinations: Record<string, number> = {
+              ArrowLeft: Math.max(0, current - 1), ArrowRight: Math.min(links.length - 1, current + 1),
+              Home: 0, End: links.length - 1,
+            }
+            if (!(event.key in destinations)) return
+            event.preventDefault()
+            links[destinations[event.key]].focus({ preventScroll: true })
+          }} />,
+      ]} />
       <ThemeButton />
     </div>
   </header>

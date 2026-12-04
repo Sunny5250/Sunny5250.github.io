@@ -1,16 +1,37 @@
-.publications-head {
+.publications {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  /* Give the raised lens a painted source even in the gaps between paper cards. */
+  background-color: var(--canvas);
+  --filter-inset: var(--pad-x);
+  --filter-height: 32px;
+}
+.publications-heading {
+  grid-area: 1 / 1;
+  justify-self: start;
+  margin-inline-start: var(--pad-x);
+  min-height: var(--filter-height);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .publication-filters {
   --lg-tab-width: 128px;
-  margin-inline-start: auto;
-  border-radius: 999px;
+  /* Span the list so only the glass travels over the original figures and text. */
+  grid-area: 1 / 1 / -1 / 2;
+  place-self: start end;
+  position: sticky;
+  top: var(--anchor-offset);
+  z-index: 1;
+  margin-inline-end: var(--filter-inset);
 }
+/* White paper figures also pass behind the control in dark mode. */
+:root[data-theme="dark"] .publication-filters > .lg-tab-bar-glass {
+  --lg-glass: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+#first-author-publications { grid-area: 2 / 1; margin-top: 10px; }
+#coauthored-publications { grid-area: 3 / 1; }
 
 .publication-group-heading {
   margin: 0 var(--pad-x) 8px;
@@ -41,7 +62,7 @@
   align-items: center;
   gap: 28px;
   padding: 20px var(--pad-x);
-  scroll-margin-top: var(--anchor-offset, 80px);
+  scroll-margin-top: calc(var(--anchor-offset) + var(--filter-height) + 8px);
 }
 .publication > * { min-width: 0; }
 .publication-meta {
@@ -132,14 +153,19 @@
 }
 
 @media (min-width: 384px) and (max-width: 419px) {
-  .section-head.publications-head {
-    padding-inline-end: clamp(0px, calc(100% - 358px), var(--pad-x));
-    gap: 8px;
-  }
-  .publications-head .section-heading { font-size: 20px; }
+  .publications { --filter-inset: clamp(0px, calc(100% - 358px), var(--pad-x)); }
+  .publications .publications-heading { font-size: 20px; }
+}
+@media (max-width: 383px) {
+  .publications { grid-template-rows: auto var(--filter-height) auto auto; }
+  .publications-heading { margin-bottom: 8px; }
+  .publication-filters { grid-row-start: 2; }
+  #first-author-publications { grid-row: 3; }
+  #coauthored-publications { grid-row: 4; }
 }
 
 @media print {
+  .publications { display: block; }
   #coauthored-publications[hidden] { display: block !important; opacity: 1; }
   .publication-filters, .publication-zoom { display: none; }
   .publication { grid-template-columns: minmax(0, 1fr) 26%; gap: 16px; padding-block: 10px; break-inside: avoid; }
