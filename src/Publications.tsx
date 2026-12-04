@@ -1,4 +1,4 @@
-import { Button, SegmentedControl } from 'glisse'
+import { Button } from 'glisse'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Disclosure } from './Disclosure'
 import { Icon } from './Icon'
@@ -14,10 +14,6 @@ const firstAuthor = catalogue.filter(({ paper }) => paper.role === 'first-author
 const coauthored = catalogue.filter(({ paper }) => paper.role === 'co-author')
 const recent = coauthored.slice(0, 2)
 const older = coauthored.slice(2)
-const filterItems = [
-  { label: `All (${papers.length})`, value: 'all' },
-  { label: `First-Author (${firstAuthor.length})`, value: 'first-author' },
-]
 
 function FigurePreview({ paper, index, eager, onOpenFigure }: RowProps) {
   const [ready, setReady] = useState(false)
@@ -89,16 +85,13 @@ function PublicationList({ entries, eager, onOpenFigure }: {
 }
 
 export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
-  const [filter, setFilter] = useState('all')
   const [expanded, setExpanded] = useState(false)
   const [target, setTarget] = useState<{ id: string; focus: boolean } | null>(null)
-  const showAll = filter === 'all'
 
   useEffect(() => {
     function reveal(hash: string, focus: boolean) {
       const paper = papers.find(item => '#' + item.id === hash)
       if (!paper) return
-      if (paper.role === 'co-author') setFilter('all')
       if (older.some(entry => entry.paper === paper)) setExpanded(true)
       setTarget({ id: paper.id, focus })
     }
@@ -157,8 +150,6 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
     <section className="publications" id="publications" aria-labelledby="publications-heading">
       <div className="section-head">
         <h2 className="section-heading" id="publications-heading">Publications</h2>
-        <SegmentedControl className="publication-filters" size="md" aria-label="Filter publications"
-          items={filterItems} value={filter} onValueChange={setFilter} />
       </div>
 
       <div className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
@@ -168,14 +159,14 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
         </div>
       </div>
 
-      <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading" hidden={!showAll}>
+      <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading">
         <h3 className="publication-group-heading" id="coauthored-heading">Co-Authored Papers</h3>
         <div className="group-card" data-glisse-backdrop="">
           <PublicationList entries={recent} eager={false} onOpenFigure={onOpenFigure} />
           <Disclosure id="archived-publications" open={expanded}
             label={`${expanded ? 'Hide' : 'Show'} older papers (${older.length})`}
             onToggle={() => setExpanded(open => !open)}>
-            <PublicationList entries={older} eager={expanded && showAll} onOpenFigure={onOpenFigure} />
+            <PublicationList entries={older} eager={expanded} onOpenFigure={onOpenFigure} />
           </Disclosure>
         </div>
       </div>

@@ -96,7 +96,7 @@ a { color: var(--accent); text-underline-offset: .15em; }
   font-weight: 600;
 }
 .site-toolbar .lg-toolbar-group, .site-toolbar .lg-toolbar-item,
-.lg-button, .publication-filters {
+.lg-button {
   --lg-corner-shape: round;
   border-radius: 999px;
 }
