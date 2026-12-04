@@ -3,43 +3,23 @@ import { Button, Glass, SegmentedControl } from 'glisse'
 import { papers, profile, type Paper } from './data'
 import './publications.css'
 
-const filterOptions = [
-  { value: 'all', label: 'All' },
-  { value: 'first-author', label: `First-Author (${papers.filter(paper => paper.role === 'first-author').length})` },
-  { value: 'anomaly-detection', label: 'Anomaly Detection', compactLabel: 'Anomaly Det.' },
-  { value: 'generation', label: 'Generation' },
-]
-
-const filterItems = filterOptions.map(({ value, label, compactLabel }) => ({
-  value,
-  label: (
-    <span className="publication-filter-label">
-      {compactLabel ? <>
-        <span className="publication-filter-wide">{label}</span>
-        <span className="publication-filter-compact">{compactLabel}</span>
-      </> : label}
-    </span>
-  ),
-}))
-
-// Glisse 1.0 accepts a visual label per item but does not forward an accessible name.
-function nameFilterOptions(control: HTMLDivElement | null) {
-  control?.querySelectorAll('[role="radio"]').forEach((option, index) => {
-    option.setAttribute('aria-label', filterOptions[index].label)
-  })
-}
-
 type IndexedPaper = { paper: Paper; index: number }
-type OpenFigure = (index: number, opener: HTMLElement) => void
+type OpenFigure = (index: number, opener: HTMLElement, viaPointer: boolean) => void
+type Filter = 'all' | 'first-author'
+type PreviewProps = IndexedPaper & { eager?: boolean; mobile: boolean; onOpenFigure: OpenFigure }
 
 const indexedPapers: IndexedPaper[] = papers.map((paper, index) => ({ paper, index }))
+const firstAuthorPapers = indexedPapers.filter(({ paper }) => paper.role === 'first-author')
+const recentCoauthoredPapers = indexedPapers.filter(({ paper }) => paper.role === 'co-author' && !paper.archived)
+const archivedPapers = indexedPapers.filter(({ paper }) => paper.archived)
+const filterItems = [
+  { value: 'all', label: 'All' },
+  { value: 'first-author', label: `First-Author (${firstAuthorPapers.length})` },
+]
+const narrowScreen = '(max-width: 719px)'
 
 function paperFromHash(hash: string) {
   return papers.find(paper => `#${paper.id}` === hash)
-}
-
-function matchesFilter(paper: Paper, filter: string) {
-  return filter === 'all' || paper.role === filter || paper.tags.some(tag => tag === filter)
 }
 
 function ZoomIcon() {
@@ -61,16 +41,16 @@ function DisclosureIcon({ expanded }: { expanded: boolean }) {
   )
 }
 
-function FigurePreview({ paper, index, eager, onOpenFigure }: IndexedPaper & { eager: boolean; onOpenFigure: OpenFigure }) {
+function FigurePreview({ paper, index, eager, mobile, onOpenFigure }: PreviewProps) {
   const [ready, setReady] = useState(false)
   const zoom = useRef<HTMLButtonElement>(null)
   const figure = paper.figure
-  const open = () => {
-    if (zoom.current) onOpenFigure(index, zoom.current)
+  const open = (viaPointer: boolean) => {
+    if (zoom.current) onOpenFigure(index, zoom.current, viaPointer)
   }
 
   return (
-    <figure className="publication-figure">
+    <figure className="publication-figure" onClick={() => open(true)}>
       <div className="publication-image-slot" data-unloaded={paper.archived && !ready ? '' : undefined}>
         <img
           src={figure.src}
@@ -84,18 +64,20 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: IndexedPaper & { e
             image.decode().catch(() => undefined).then(() => setReady(true))
           }}
           onError={() => setReady(true)}
-          onClick={open}
           draggable={false}
         />
       </div>
       <div className="publication-zoom">
         <Button
           ref={zoom}
-          size="sm"
+          size={mobile ? 'lg' : 'sm'}
           icon={zoomIcon}
           aria-label={`Zoom figure for ${paper.title}`}
           aria-haspopup="dialog"
-          onClick={open}
+          onClick={event => {
+            event.stopPropagation()
+            open(event.detail !== 0)
+          }}
         >
           {paper.role === 'first-author' ? 'Zoom' : undefined}
         </Button>
@@ -104,9 +86,9 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: IndexedPaper & { e
   )
 }
 
-function Publication({ paper, index, eager = false, onOpenFigure }: IndexedPaper & { eager?: boolean; onOpenFigure: OpenFigure }) {
+function Publication({ paper, index, eager, mobile, onOpenFigure }: PreviewProps) {
   const first = paper.role === 'first-author'
-  const figure = <FigurePreview paper={paper} index={index} eager={eager} onOpenFigure={onOpenFigure} />
+  const figure = <FigurePreview paper={paper} index={index} eager={eager} mobile={mobile} onOpenFigure={onOpenFigure} />
 
   return (
     <article className={first ? 'publication publication-featured' : 'publication publication-compact'} id={paper.id} tabIndex={-1}>
@@ -137,43 +119,31 @@ function Publication({ paper, index, eager = false, onOpenFigure }: IndexedPaper
 }
 
 export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
-  const [{ filter, archiveOpen }, setBrowseState] = useState({ filter: 'all', archiveOpen: false })
+  const [filter, setFilter] = useState<Filter>('all')
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const [mobile, setMobile] = useState(() => window.matchMedia(narrowScreen).matches)
   const [target, setTarget] = useState<{ id: string; focus: boolean } | null>(null)
-  const allArchiveOpen = useRef(false)
-
-  const matches = indexedPapers.filter(({ paper }) => matchesFilter(paper, filter))
-  const hasFirstAuthor = matches.some(({ paper }) => paper.role === 'first-author')
-  const hasCoauthor = matches.some(({ paper }) => paper.role === 'co-author')
-  const archiveMatches = matches.filter(({ paper }) => paper.archived).length
+  const showAll = filter === 'all'
+  const paperCount = showAll ? papers.length : firstAuthorPapers.length
 
   function changeFilter(value: string) {
-    if (value === filter) return
-    setBrowseState({
-      filter: value,
-      archiveOpen: value === 'all'
-        ? allArchiveOpen.current
-        : papers.some(paper => paper.archived && matchesFilter(paper, value)),
-    })
+    if (value === 'all' || value === 'first-author') setFilter(value)
   }
 
-  function toggleArchive() {
-    const open = !archiveOpen
-    if (filter === 'all') allArchiveOpen.current = open
-    setBrowseState({ filter, archiveOpen: open })
-  }
+  useEffect(() => {
+    const media = window.matchMedia(narrowScreen)
+    const syncSize = () => setMobile(media.matches)
+    media.addEventListener('change', syncSize)
+    syncSize()
+    return () => media.removeEventListener('change', syncSize)
+  }, [])
 
   useEffect(() => {
     function showPaper(hash: string, focus: boolean) {
       const paper = paperFromHash(hash)
       if (!paper) return
-      setBrowseState(current => {
-        const nextFilter = matchesFilter(paper, current.filter) ? current.filter : 'all'
-        return {
-          filter: nextFilter,
-          archiveOpen: paper.archived || (nextFilter === current.filter ? current.archiveOpen : allArchiveOpen.current),
-        }
-      })
-      if (paper.archived) allArchiveOpen.current = true
+      if (paper.role === 'co-author') setFilter('all')
+      if (paper.archived) setArchiveOpen(true)
       setTarget({ id: paper.id, focus })
     }
 
@@ -216,13 +186,12 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
       <header className="publications-header">
         <div className="publications-heading-group">
           <h2 className="section-heading" id="publications-heading">Publications</h2>
-          <span className="publication-count" aria-live="polite">{matches.length} {matches.length === 1 ? 'paper' : 'papers'}</span>
+          <span className="publication-count" aria-live="polite">{paperCount} {paperCount === 1 ? 'paper' : 'papers'}</span>
         </div>
         <div className="publication-filter-wrap">
           <SegmentedControl
             className="publication-filters"
             size="lg"
-            ref={nameFilterOptions}
             aria-label="Filter publications"
             items={filterItems}
             value={filter}
@@ -231,51 +200,48 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
         </div>
       </header>
 
-      <div className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading" hidden={!hasFirstAuthor}>
+      <div className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
         <h3 className="publication-group-heading" id="first-author-heading">First-author Papers</h3>
         <ul className="featured-publications">
-          {indexedPapers.filter(({ paper }) => paper.role === 'first-author').map(({ paper, index }) => (
-            <li key={paper.id} hidden={!matchesFilter(paper, filter)}>
+          {firstAuthorPapers.map(({ paper, index }) => (
+            <li key={paper.id}>
               <Glass variant="regular" className="featured-publication-panel">
-                <Publication paper={paper} index={index} onOpenFigure={onOpenFigure} />
+                <Publication paper={paper} index={index} mobile={mobile} onOpenFigure={onOpenFigure} />
               </Glass>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading" hidden={!hasCoauthor}>
+      <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading" hidden={!showAll}>
         <Glass variant="regular" className="coauthored-panel">
           <h3 className="publication-group-heading" id="coauthored-heading">Co-authored Papers</h3>
           <ul className="coauthored-list">
-            {indexedPapers.filter(({ paper }) => paper.role === 'co-author' && !paper.archived).map(({ paper, index }) => (
-              <li key={paper.id} hidden={!matchesFilter(paper, filter)}>
-                <Publication paper={paper} index={index} onOpenFigure={onOpenFigure} />
+            {recentCoauthoredPapers.map(({ paper, index }) => (
+              <li key={paper.id}>
+                <Publication paper={paper} index={index} mobile={mobile} onOpenFigure={onOpenFigure} />
               </li>
             ))}
           </ul>
-          <div className="publications-archive" hidden={!archiveMatches}>
+          <div className="publications-archive">
             <div className="publication-archive-header">
               <Button
-                size="md"
+                size={mobile ? 'lg' : 'md'}
                 icon={<DisclosureIcon expanded={archiveOpen} />}
                 aria-expanded={archiveOpen}
                 aria-controls="archived-publications"
-                onClick={toggleArchive}
+                onClick={() => setArchiveOpen(open => !open)}
               >
-                {archiveOpen ? 'Hide' : 'Show'} {archiveMatches} {archiveMatches === 1 ? 'paper' : 'papers'} from 2024
+                {archiveOpen ? 'Hide' : 'Show'} {archivedPapers.length} {archivedPapers.length === 1 ? 'paper' : 'papers'} from 2024
               </Button>
-              <span className="publication-archive-venues">ECCV · ACM MM · IJCAI</span>
+              {!archiveOpen && <span className="publication-archive-venues">ECCV · ACM MM · IJCAI</span>}
             </div>
             <ul className="coauthored-list archived-publications" id="archived-publications" hidden={!archiveOpen}>
-              {indexedPapers.filter(({ paper }) => paper.archived).map(({ paper, index }) => {
-                const visible = matchesFilter(paper, filter)
-                return (
-                  <li key={paper.id} hidden={!visible}>
-                    <Publication paper={paper} index={index} eager={archiveOpen && visible} onOpenFigure={onOpenFigure} />
-                  </li>
-                )
-              })}
+              {archivedPapers.map(({ paper, index }) => (
+                <li key={paper.id}>
+                  <Publication paper={paper} index={index} eager={archiveOpen && showAll} mobile={mobile} onOpenFigure={onOpenFigure} />
+                </li>
+              ))}
             </ul>
           </div>
         </Glass>

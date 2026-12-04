@@ -127,7 +127,7 @@ export function News() {
         <header className="news-heading">
           <h2 className="section-heading" id="news-heading">Latest News</h2>
           <Button
-            size="md"
+            size="lg"
             className="news-archive-toggle"
             icon={<Icon name="chevron" />}
             aria-expanded={showArchive}

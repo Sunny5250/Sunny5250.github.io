@@ -23,6 +23,7 @@ function useSectionNavigation() {
   const [active, setActive] = useState('profile')
   const header = useRef<HTMLElement>(null)
   const pinnedSection = useRef<{ id: string; arrived: boolean } | null>(null)
+  const credentialPulse = useRef<Animation | null>(null)
 
   useEffect(() => {
     const sections = navIds.map(id => document.getElementById(id)!)
@@ -105,6 +106,7 @@ function useSectionNavigation() {
       observer.disconnect()
       cancelAnimationFrame(frame)
       cancelAnimationFrame(initialFrame)
+      credentialPulse.current?.cancel()
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('hashchange', followHash)
       window.removeEventListener('wheel', release)
@@ -121,6 +123,15 @@ function useSectionNavigation() {
     setActive(value)
     if (location.hash !== '#' + value) history.pushState(null, '', '#' + value)
     section.scrollIntoView({ block: 'start' })
+    credentialPulse.current?.cancel()
+    if ((value === 'education' || value === 'awards') && matchMedia('(min-width: 720px)').matches) {
+      const outlineColor = 'rgb(29 79 133 / .43)'
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const frames = reduced
+        ? [{ outlineColor }, { outlineColor }]
+        : [{ outlineColor: 'transparent' }, { outlineColor, offset: .28 }, { outlineColor: 'transparent' }]
+      credentialPulse.current = section.animate(frames, { duration: 700, easing: 'ease-out' })
+    }
   }
 
   return { active, header, goToSection }
@@ -131,8 +142,26 @@ export function App() {
   const [figureIndex, setFigureIndex] = useState<number | null>(null)
   const opener = useRef<HTMLElement | null>(null)
 
-  function openFigure(index: number, control: HTMLElement) {
+  useEffect(() => {
+    function resumeKeyboardFocus(event: KeyboardEvent | FocusEvent) {
+      const control = opener.current
+      if (!control || document.querySelector('.gallery-dialog[open]')) return
+      if (event.type === 'keydown' || event.target !== control) {
+        control.removeAttribute('data-figure-pointer-focus')
+      }
+    }
+    document.addEventListener('keydown', resumeKeyboardFocus)
+    document.addEventListener('focusin', resumeKeyboardFocus)
+    return () => {
+      document.removeEventListener('keydown', resumeKeyboardFocus)
+      document.removeEventListener('focusin', resumeKeyboardFocus)
+    }
+  }, [])
+
+  function openFigure(index: number, control: HTMLElement, viaPointer = true) {
+    opener.current?.removeAttribute('data-figure-pointer-focus')
     opener.current = control
+    control.toggleAttribute('data-figure-pointer-focus', viaPointer)
     control.focus({ preventScroll: true })
     setFigureIndex(index)
   }

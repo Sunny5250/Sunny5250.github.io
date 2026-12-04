@@ -3,6 +3,7 @@
   --lg-modal-radius: 24px;
   --lg-scrim: rgb(15 26 40 / 0.34);
   overflow: hidden;
+  overscroll-behavior: contain;
   scrollbar-gutter: auto;
 }
 
@@ -13,6 +14,19 @@
 /* Glisse locks the document and compensates for its scrollbar until close. */
 html:has(.gallery-dialog[open]) {
   overscroll-behavior: none;
+}
+
+html:has(.gallery-dialog[open]) body {
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: none;
+}
+
+.gallery-dialog .lg-modal-card,
+.gallery-dialog .lg-modal-scroll,
+.gallery-dialog .gallery-body,
+.gallery-dialog .gallery-canvas > .lg-scroll-view {
+  overscroll-behavior: contain;
 }
 
 /* The native modal owns focus and its material. Reserve its scroll behavior for the image. */
@@ -35,7 +49,16 @@ html:has(.gallery-dialog[open]) {
 
 .gallery-zoom-controls {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.gallery-scale {
+  min-inline-size: 2ch;
+  color: var(--secondary);
+  text-align: center;
+  font: 500 0.8rem / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .gallery-dialog .lg-modal-card .lg-modal-scroll {
@@ -66,8 +89,11 @@ html:has(.gallery-dialog[open]) {
   min-height: 0;
   max-height: 66dvh;
   aspect-ratio: var(--gallery-ratio);
+  border: 1px solid rgb(20 45 75 / 0.08);
   border-radius: 12px;
   background: #fff;
+  background-clip: padding-box;
+  overflow: hidden;
 }
 
 .gallery-canvas {
@@ -77,9 +103,8 @@ html:has(.gallery-dialog[open]) {
 }
 
 .gallery-canvas > .lg-scroll-view {
-  display: grid;
-  place-items: center;
   overflow: clip;
+  touch-action: manipulation;
 }
 
 /* Glisse draws the scroll thumb separately. Keep the viewport's box stable
@@ -94,9 +119,7 @@ html:has(.gallery-dialog[open]) {
 }
 
 .gallery-canvas > .lg-scroll-view[data-zoomed] {
-  display: block;
   overflow: auto;
-  overscroll-behavior: contain;
 }
 
 .gallery-canvas > .lg-scroll-view:focus:not(:focus-visible) {
@@ -108,22 +131,74 @@ html:has(.gallery-dialog[open]) {
   outline-offset: -2px;
 }
 
-.gallery-image {
-  display: block;
-  width: min(100cqw, 100cqh * var(--gallery-ratio));
-  height: auto;
+.gallery-stage {
+  --gallery-artwork-width: calc(var(--gallery-zoom) * min(100cqw, 100cqh * var(--gallery-ratio)));
+  display: grid;
+  place-items: center;
+  width: max(100%, var(--gallery-artwork-width));
+  min-height: 100%;
 }
 
-.gallery-canvas > .lg-scroll-view[data-zoomed] .gallery-image {
-  width: calc(var(--gallery-zoom) * min(100cqw, 100cqh * var(--gallery-ratio)));
-  max-width: none;
-  margin-inline: auto;
+.gallery-artwork {
+  position: relative;
+  width: var(--gallery-artwork-width);
+  aspect-ratio: var(--gallery-ratio);
   user-select: none;
+  cursor: zoom-in;
+}
+
+.gallery-canvas > .lg-scroll-view[data-zoomed] .gallery-artwork {
   cursor: grab;
 }
 
-.gallery-canvas > .lg-scroll-view[data-moving] .gallery-image {
+.gallery-canvas > .lg-scroll-view[data-moving] {
   cursor: grabbing;
+}
+
+.gallery-canvas > .lg-scroll-view[data-moving] .gallery-artwork {
+  cursor: inherit;
+}
+
+.gallery-preview,
+.gallery-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.gallery-image {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.gallery-image[data-ready] {
+  opacity: 1;
+}
+
+.gallery-loading,
+.gallery-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 8px;
+  background: #f7f9fb;
+  color: var(--secondary);
+  text-align: center;
+  pointer-events: none;
+}
+
+.gallery-loading {
+  transition: opacity 160ms ease-out;
+}
+
+.gallery-loading[data-loaded] {
+  opacity: 0;
 }
 
 .gallery-caption {
@@ -132,12 +207,6 @@ html:has(.gallery-dialog[open]) {
   color: var(--ink);
   font-size: 0.88rem;
   overflow-wrap: anywhere;
-}
-
-.gallery-error {
-  padding: 8px;
-  color: var(--secondary);
-  text-align: center;
 }
 
 .gallery-dialog .gallery-footer {
@@ -184,8 +253,19 @@ html:has(.gallery-dialog[open]) {
     padding-inline: 12px;
   }
 
+  .gallery-zoom-controls {
+    gap: 6px;
+  }
+
   .gallery-dialog .lg-modal-card .gallery-body {
     padding-inline: 12px;
+  }
+
+  .gallery-viewport[data-zoomed] {
+    --gallery-available-height: max(0px, calc(100dvh - 200px));
+    height: min(55dvh, var(--gallery-available-height));
+    min-height: min(48dvh, var(--gallery-available-height));
+    max-height: 62dvh;
   }
 
   .gallery-dialog .gallery-footer {
@@ -201,5 +281,12 @@ html:has(.gallery-dialog[open]) {
   .gallery-original {
     grid-column: 1 / -1;
     margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-image,
+  .gallery-loading {
+    transition: none;
   }
 }

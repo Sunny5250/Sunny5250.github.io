@@ -1,7 +1,6 @@
 export type Link = { label: string; href: string }
 export type Image = { src: string; alt: string; width: number; height: number }
 export type NewsItem = { date: string; text: string; venue: string; link?: Link; archived: boolean }
-export type Topic = 'anomaly-detection' | 'generation'
 export type Paper = {
   id: string
   title: string
@@ -9,7 +8,6 @@ export type Paper = {
   venue: string
   authors: string[]
   role: 'first-author' | 'co-author'
-  tags: Topic[]
   archived: boolean
   links: Link[]
   figure: Image & { href: string }
@@ -125,9 +123,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "first-author",
-    "tags": [
-      "anomaly-detection"
-    ],
     "archived": false,
     "links": [
       {
@@ -174,9 +169,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "first-author",
-    "tags": [
-      "anomaly-detection"
-    ],
     "archived": false,
     "links": [
       {
@@ -224,9 +216,6 @@ export const papers: Paper[] = [
       "Tong Ruan"
     ],
     "role": "co-author",
-    "tags": [
-      "generation"
-    ],
     "archived": false,
     "links": [
       {
@@ -267,10 +256,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "co-author",
-    "tags": [
-      "anomaly-detection",
-      "generation"
-    ],
     "archived": false,
     "links": [
       {
@@ -310,10 +295,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "co-author",
-    "tags": [
-      "anomaly-detection",
-      "generation"
-    ],
     "archived": false,
     "links": [
       {
@@ -358,9 +339,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "co-author",
-    "tags": [
-      "generation"
-    ],
     "archived": true,
     "links": [
       {
@@ -405,7 +383,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "co-author",
-    "tags": [],
     "archived": true,
     "links": [
       {
@@ -447,9 +424,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "co-author",
-    "tags": [
-      "anomaly-detection"
-    ],
     "archived": true,
     "links": [
       {
@@ -479,9 +453,6 @@ export const papers: Paper[] = [
       "Wenqiang Zhang"
     ],
     "role": "co-author",
-    "tags": [
-      "anomaly-detection"
-    ],
     "archived": true,
     "links": [
       {
