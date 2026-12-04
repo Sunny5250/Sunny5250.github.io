@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { SegmentedControl, Toolbar, ToolbarTitle } from 'glisse'
 import { profile } from './data'
-import { Icon } from './Icon'
 import { Intro, News, Credentials } from './Sections'
 import { Publications } from './Publications'
 import { Gallery } from './Gallery'
 
 const navItems = [
   { value: 'profile', label: 'Profile' },
-  { value: 'news', label: 'News' },
   { value: 'publications', label: 'Publications' },
+  { value: 'news', label: 'News' },
   { value: 'education', label: 'Education' },
   { value: 'awards', label: 'Awards' },
 ]
 const navIds = navItems.map(item => item.value)
-const contactIcons = ['mail', 'scholar', 'github'] as const
-const toolbarContacts = profile.contacts.map(({ label, href }, index) => ({
-  label, href, icon: <Icon name={contactIcons[index]} />, target: href.startsWith('mailto:') ? undefined : '_blank',
-}))
 
 function useSectionNavigation() {
   const [active, setActive] = useState('profile')
@@ -121,8 +115,6 @@ function useSectionNavigation() {
     if (!section || !navIds.includes(value)) return
     pinnedSection.current = { id: value, arrived: false }
     setActive(value)
-    if (location.hash !== '#' + value) history.pushState(null, '', '#' + value)
-    section.scrollIntoView({ block: 'start' })
     credentialPulse.current?.cancel()
     if ((value === 'education' || value === 'awards') && matchMedia('(min-width: 720px)').matches) {
       const outlineColor = 'rgb(29 79 133 / .43)'
@@ -173,25 +165,26 @@ export function App() {
 
   return (
     <>
-      <img className="atmosphere" src="/assets/img/liquid-atmosphere.svg" alt="" aria-hidden="true" data-glisse-backdrop="" />
       <a href="#main-content" className="skip-link">Skip to content</a>
       <header className="site-header" ref={header}>
-        <div className="content-shell">
-          <Toolbar aria-label="Homepage toolbar" className="site-toolbar" items={[
-            <ToolbarTitle title="Yuxuan Lin" subtitle="Fudan CS & AI" />,
-            'spacer',
-            <div className="site-navigation-slot">
-              <SegmentedControl aria-label="Primary navigation" className="site-navigation" size="lg"
-                items={navItems} value={active} onValueChange={goToSection} />
-            </div>,
-            toolbarContacts,
-          ]} />
+        <div className="content-shell masthead">
+          <a className="wordmark" href="#profile">{profile.name}</a>
+          <nav className="site-navigation" aria-label="Primary navigation">
+            {navItems.map(({ value, label }) => (
+              <a key={value} href={'#' + value} aria-current={active === value ? 'location' : undefined}
+                onClick={event => {
+                  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) goToSection(value)
+                }}>
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
       </header>
-      <main className="content-shell page-content" id="main-content" tabIndex={-1}>
+      <main className="content-shell page-content" id="main-content" data-glisse-backdrop="" tabIndex={-1}>
         <Intro />
-        <News />
         <Publications onOpenFigure={openFigure} />
+        <News />
         <Credentials />
       </main>
       <footer className="content-shell site-footer">

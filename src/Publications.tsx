@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, Glass, SegmentedControl } from 'glisse'
+import { Button, SegmentedControl } from 'glisse'
 import { papers, profile, type Paper } from './data'
 import './publications.css'
 
@@ -88,16 +88,11 @@ function FigurePreview({ paper, index, eager, mobile, onOpenFigure }: PreviewPro
 
 function Publication({ paper, index, eager, mobile, onOpenFigure }: PreviewProps) {
   const first = paper.role === 'first-author'
-  const figure = <FigurePreview paper={paper} index={index} eager={eager} mobile={mobile} onOpenFigure={onOpenFigure} />
 
   return (
     <article className={first ? 'publication publication-featured' : 'publication publication-compact'} id={paper.id} tabIndex={-1}>
-      {first && figure}
       <div className="publication-information">
-        <div className="publication-meta">
-          <span className="publication-venue">{paper.venue}</span>
-          {first && <span className="publication-role">First Author</span>}
-        </div>
+        <p className="publication-venue">{paper.venue}</p>
         <h4 className="publication-title"><a href={paper.titleHref}>{paper.title}</a></h4>
         <p className="publication-authors">
           {paper.authors.map((author, position) => (
@@ -113,7 +108,7 @@ function Publication({ paper, index, eager, mobile, onOpenFigure }: PreviewProps
           ))}
         </ul>
       </div>
-      {!first && figure}
+      <FigurePreview paper={paper} index={index} eager={eager} mobile={mobile} onOpenFigure={onOpenFigure} />
     </article>
   )
 }
@@ -136,6 +131,16 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
     media.addEventListener('change', syncSize)
     syncSize()
     return () => media.removeEventListener('change', syncSize)
+  }, [])
+
+  useEffect(() => {
+    function loadPrintFigures() {
+      document.querySelectorAll<HTMLImageElement>('#publications img[loading="lazy"]').forEach(image => {
+        image.loading = 'eager'
+      })
+    }
+    window.addEventListener('beforeprint', loadPrintFigures)
+    return () => window.removeEventListener('beforeprint', loadPrintFigures)
   }, [])
 
   useEffect(() => {
@@ -205,46 +210,42 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
         <ul className="featured-publications">
           {firstAuthorPapers.map(({ paper, index }) => (
             <li key={paper.id}>
-              <Glass variant="regular" className="featured-publication-panel">
-                <Publication paper={paper} index={index} mobile={mobile} onOpenFigure={onOpenFigure} />
-              </Glass>
+              <Publication paper={paper} index={index} mobile={mobile} onOpenFigure={onOpenFigure} />
             </li>
           ))}
         </ul>
       </div>
 
       <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading" hidden={!showAll}>
-        <Glass variant="regular" className="coauthored-panel">
-          <h3 className="publication-group-heading" id="coauthored-heading">Co-authored Papers</h3>
-          <ul className="coauthored-list">
-            {recentCoauthoredPapers.map(({ paper, index }) => (
+        <h3 className="publication-group-heading" id="coauthored-heading">Co-authored Papers</h3>
+        <ul className="coauthored-list">
+          {recentCoauthoredPapers.map(({ paper, index }) => (
+            <li key={paper.id}>
+              <Publication paper={paper} index={index} mobile={mobile} onOpenFigure={onOpenFigure} />
+            </li>
+          ))}
+        </ul>
+        <div className="publications-archive">
+          <div className="publication-archive-header">
+            <Button
+              size={mobile ? 'lg' : 'md'}
+              icon={<DisclosureIcon expanded={archiveOpen} />}
+              aria-expanded={archiveOpen}
+              aria-controls="archived-publications"
+              onClick={() => setArchiveOpen(open => !open)}
+            >
+              {archiveOpen ? 'Hide' : 'Show'} {archivedPapers.length} {archivedPapers.length === 1 ? 'paper' : 'papers'} from 2024
+            </Button>
+            {!archiveOpen && <span className="publication-archive-venues">ECCV · ACM MM · IJCAI</span>}
+          </div>
+          <ul className="coauthored-list archived-publications" id="archived-publications" hidden={!archiveOpen}>
+            {archivedPapers.map(({ paper, index }) => (
               <li key={paper.id}>
-                <Publication paper={paper} index={index} mobile={mobile} onOpenFigure={onOpenFigure} />
+                <Publication paper={paper} index={index} eager={archiveOpen && showAll} mobile={mobile} onOpenFigure={onOpenFigure} />
               </li>
             ))}
           </ul>
-          <div className="publications-archive">
-            <div className="publication-archive-header">
-              <Button
-                size={mobile ? 'lg' : 'md'}
-                icon={<DisclosureIcon expanded={archiveOpen} />}
-                aria-expanded={archiveOpen}
-                aria-controls="archived-publications"
-                onClick={() => setArchiveOpen(open => !open)}
-              >
-                {archiveOpen ? 'Hide' : 'Show'} {archivedPapers.length} {archivedPapers.length === 1 ? 'paper' : 'papers'} from 2024
-              </Button>
-              {!archiveOpen && <span className="publication-archive-venues">ECCV · ACM MM · IJCAI</span>}
-            </div>
-            <ul className="coauthored-list archived-publications" id="archived-publications" hidden={!archiveOpen}>
-              {archivedPapers.map(({ paper, index }) => (
-                <li key={paper.id}>
-                  <Publication paper={paper} index={index} eager={archiveOpen && showAll} mobile={mobile} onOpenFigure={onOpenFigure} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Glass>
+        </div>
       </div>
     </section>
   )
