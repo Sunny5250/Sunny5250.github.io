@@ -329,7 +329,7 @@ export const papers: Paper[] = [
       "Zeng Tao",
       "Boyang Wang",
       "Qing Zhao",
-      "Haorang Wang",
+      "Haoran Wang",
       "Xuan Tong",
       "Xinji Mai",
       "Yuxuan Lin",
@@ -369,7 +369,7 @@ export const papers: Paper[] = [
     "venue": "ACM MM 2024",
     "authors": [
       "Junxiong Lin",
-      "Zen Tao",
+      "Zeng Tao",
       "Xuan Tong",
       "Xinji Mai",
       "Haoran Wang",

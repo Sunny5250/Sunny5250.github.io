@@ -68,10 +68,9 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   const zoomInButton = useRef<HTMLButtonElement>(null);
   const zoomOutButton = useRef<HTMLButtonElement>(null);
   const drag = useRef<Grab | null>(null);
-  const anchor = useRef<Point | null>(null);
-  const lastDrag = useRef(-Infinity);
-  const pointerType = useRef('');
-  const lastTouchTap = useRef<(Point & { time: number }) | null>(null);
+  const tap = useRef<(Point & { touch: boolean }) | null>(null);
+  const zoomFrom = useRef<DOMRect | null>(null);
+  const anchor = useRef<{ image: Point; view: Point } | null>(null);
   const [moving, setMoving] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [fullSize, setFullSize] = useState<ImageSize | null>(null);
@@ -105,8 +104,8 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
     if (index === null) return;
     anchor.current = null;
     drag.current = null;
-    lastDrag.current = -Infinity;
-    lastTouchTap.current = null;
+    tap.current = null;
+    zoomFrom.current = null;
     setMoving(false);
     setFullSize(null);
     setPreviewReady(false);
@@ -118,18 +117,30 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   useLayoutEffect(() => {
     const view = canvas.current;
     const figureBox = artwork.current;
-    if (!view || !figureBox) return;
+    const from = zoomFrom.current;
+    if (!view || !figureBox || !from) return;
     if (zoom === 1) {
       view.scrollTo(0, 0);
     } else if (anchor.current) {
       const viewRect = view.getBoundingClientRect();
       const figureRect = figureBox.getBoundingClientRect();
       view.scrollTo({
-        left: view.scrollLeft + figureRect.left - viewRect.left + anchor.current.x * figureRect.width - view.clientWidth / 2,
-        top: view.scrollTop + figureRect.top - viewRect.top + anchor.current.y * figureRect.height - view.clientHeight / 2,
+        left: view.scrollLeft + figureRect.left - viewRect.left + anchor.current.image.x * figureRect.width - anchor.current.view.x * view.clientWidth,
+        top: view.scrollTop + figureRect.top - viewRect.top + anchor.current.image.y * figureRect.height - anchor.current.view.y * view.clientHeight,
       });
     }
     anchor.current = null;
+    zoomFrom.current = null;
+
+    // Lay out the scrollable image first, then animate only the artwork to its new bounds.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = figureBox.getBoundingClientRect();
+    if (from.width && to.width) {
+      figureBox.animate([
+        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` },
+        { transform: 'none' },
+      ], { duration: 180, easing: 'ease-out' });
+    }
   }, [zoom]);
 
   function changeZoom(next: number, point?: Point) {
@@ -137,13 +148,18 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
     const figureBox = artwork.current;
     if (!canZoom || !view || !figureBox || zoom === next || next < 1 || next > maximumZoom) return;
 
+    const figureRect = figureBox.getBoundingClientRect();
+    zoomFrom.current = figureRect;
+    figureBox.getAnimations().forEach(animation => animation.cancel());
     if (next > 1) {
       const viewRect = view.getBoundingClientRect();
-      const figureRect = figureBox.getBoundingClientRect();
       const { x, y } = point ?? { x: viewRect.left + view.clientWidth / 2, y: viewRect.top + view.clientHeight / 2 };
       anchor.current = {
-        x: Math.max(0, Math.min(1, (x - figureRect.left) / figureRect.width)),
-        y: Math.max(0, Math.min(1, (y - figureRect.top) / figureRect.height)),
+        image: {
+          x: Math.max(0, Math.min(1, (x - figureRect.left) / figureRect.width)),
+          y: Math.max(0, Math.min(1, (y - figureRect.top) / figureRect.height)),
+        },
+        view: { x: (x - viewRect.left) / view.clientWidth, y: (y - viewRect.top) / view.clientHeight },
       };
     }
     setZoom(next);
@@ -198,9 +214,16 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   }
 
   function startPan(event: PointerEvent<HTMLDivElement>) {
-    pointerType.current = event.pointerType;
-    if (!zoomed || event.button !== 0 || event.pointerType === 'touch' || !artwork.current?.contains(event.target as Node)) return;
+    tap.current = null;
+    // A second contact turns a tap into a multitouch gesture.
+    if (!event.isPrimary) {
+      drag.current = null;
+      setMoving(false);
+      return;
+    }
+    if (event.button !== 0 || !artwork.current?.contains(event.target as Node)) return;
     const view = event.currentTarget;
+    view.setPointerCapture(event.pointerId);
     drag.current = {
       id: event.pointerId,
       origin: { x: event.clientX, y: event.clientY },
@@ -218,35 +241,28 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
     if (!start.moved) {
       if (Math.hypot(x, y) < 5) return;
       start.moved = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setMoving(true);
+      if (zoomed && event.pointerType !== 'touch') setMoving(true);
     }
-    event.currentTarget.scrollTo(start.left + x, start.top + y);
+    // The browser supplies momentum for native touch panning and sends pointercancel.
+    if (zoomed && event.pointerType !== 'touch') event.currentTarget.scrollTo(start.left + x, start.top + y);
   }
 
-  function endPan() {
-    if (drag.current?.moved) lastDrag.current = performance.now();
+  function endPan(event: PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || start.id !== event.pointerId) return;
     drag.current = null;
     setMoving(false);
-  }
-
-  function tapCanvas(event: MouseEvent<HTMLDivElement>) {
-    if (pointerType.current !== 'touch') return;
     const { clientX: x, clientY: y } = event;
-    const time = performance.now();
-    const previous = lastTouchTap.current;
-    if (zoomed && previous && time - previous.time < 350 && Math.hypot(x - previous.x, y - previous.y) < 32) {
-      lastTouchTap.current = null;
-      changeZoom(1);
-    } else {
-      lastTouchTap.current = { x, y, time };
-      if (!zoomed) changeZoom(2, { x, y });
+    if (event.type === 'pointerup' && !start.moved && Math.hypot(x - start.origin.x, y - start.origin.y) < 5) {
+      tap.current = { x, y, touch: event.pointerType === 'touch' };
     }
   }
 
-  function doubleClickCanvas(event: MouseEvent<HTMLDivElement>) {
-    if (pointerType.current === 'touch' || performance.now() - lastDrag.current < 350) return;
-    changeZoom(zoomed ? 1 : 2, { x: event.clientX, y: event.clientY });
+  function clickArtwork(event: MouseEvent<HTMLDivElement>) {
+    const point = tap.current;
+    tap.current = null;
+    // A mouse double-click has already zoomed on its first click.
+    if (point && (point.touch || event.detail === 1)) changeZoom(zoomed ? 1 : 2, point);
   }
 
   function showDecodedImage(node: HTMLImageElement) {
@@ -294,18 +310,17 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
             role="region"
             aria-label="Figure canvas"
             aria-describedby="gallery-pan-help"
-            tabIndex={zoomed ? 0 : undefined}
+            tabIndex={zoomed ? 0 : -1}
             onPointerDown={startPan}
             onPointerMove={pan}
             onPointerUp={endPan}
             onPointerCancel={endPan}
             onLostPointerCapture={endPan}
-            onPointerLeave={() => { if (!drag.current?.moved) endPan(); }}
-            onClick={tapCanvas}
-            onDoubleClick={doubleClickCanvas}
+            onClick={clickArtwork}
           >
             <div className="gallery-stage">
-              <div key={figure.href} ref={artwork} className="gallery-artwork">
+              <div key={figure.href} ref={artwork} className="gallery-artwork"
+                data-status={canZoom ? 'ready' : hasError ? 'error' : 'loading'}>
                 {!previewReady && !failed && (
                   <div className="gallery-loading" data-loaded={Boolean(fullSize) || undefined} role={fullSize ? undefined : 'status'} aria-hidden={Boolean(fullSize) || undefined}>
                     {!fullSize && (
@@ -347,7 +362,7 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
         </div>
         <p id="gallery-caption" className="gallery-caption" aria-live="polite">{paper.title}</p>
         <span id="gallery-pan-help" className="gallery-announcement">
-          Use Left and Right to switch figures, plus and minus to zoom, or 0 to fit. Drag to pan, or use Up, Down, Shift+Left or Shift+Right.
+          Click or tap the figure to toggle between fit and 2×. Use Left and Right to switch figures, plus and minus to zoom, or 0 to fit. Drag to pan, or use Up, Down, Shift+Left or Shift+Right.
         </span>
       </Modal.Body>
       <Modal.Footer className="gallery-footer">

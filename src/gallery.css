@@ -139,8 +139,12 @@ html:has(.gallery-dialog[open]) body {
   width: var(--gallery-artwork-width);
   aspect-ratio: var(--gallery-ratio);
   user-select: none;
-  cursor: zoom-in;
+  transform-origin: top left;
 }
+
+.gallery-artwork[data-status="loading"] { cursor: progress; }
+.gallery-artwork[data-status="ready"] { cursor: zoom-in; }
+.gallery-artwork[data-status="error"] { cursor: default; }
 
 .gallery-canvas > .lg-scroll-view[data-zoomed] .gallery-artwork {
   cursor: grab;

@@ -1,5 +1,5 @@
 import { Button, SegmentedControl } from 'glisse'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Disclosure } from './Disclosure'
 import { Icon } from './Icon'
 import { papers, profile, type Paper } from './data'
@@ -67,10 +67,13 @@ function PublicationList({ entries, eager, onOpenFigure }: {
               <h4 className="publication-title"><a href={paper.titleHref}>{paper.title}</a></h4>
               <p className="publication-authors">
                 {paper.authors.map((author, position) => (
-                  <span key={author + position}>
-                    {author === profile.name ? <strong>{author}</strong> : author}
-                    {position < paper.authors.length - 1 && ', '}
-                  </span>
+                  <Fragment key={author + position}>
+                    {position > 0 && ' '}
+                    <span className="publication-author">
+                      {author === profile.name ? <strong>{author}</strong> : author}
+                      {position < paper.authors.length - 1 && ','}
+                    </span>
+                  </Fragment>
                 ))}
               </p>
               <ul className="publication-resources" aria-label={`Links for ${paper.title}`}>
@@ -125,16 +128,29 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
   useLayoutEffect(() => {
     if (!target) return
     let cancelled = false
+    let highlight: Animation | undefined
     const frame = requestAnimationFrame(async () => {
       const paper = document.getElementById(target.id)
+      if (!paper) return
       // Scrolling a row inside an expanding disclosure otherwise targets its clipped position.
-      const animations = paper?.closest('.disclosure-panel')?.getAnimations() ?? []
+      const animations = paper.closest('.disclosure-panel')?.getAnimations() ?? []
       await Promise.allSettled(animations.map(animation => animation.finished))
       if (cancelled) return
-      paper?.scrollIntoView({ block: 'start' })
-      if (target.focus) paper?.focus({ preventScroll: true })
+      paper.scrollIntoView({ block: 'start', behavior: 'instant' })
+      if (!target.focus) return
+      paper.focus({ preventScroll: true })
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        highlight = paper.animate(
+          [{ backgroundColor: 'var(--accent-soft)' }, { backgroundColor: 'transparent' }],
+          { duration: 1200, easing: 'ease-out' },
+        )
+      }
     })
-    return () => { cancelled = true; cancelAnimationFrame(frame) }
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+      highlight?.cancel()
+    }
   }, [target])
 
   return (

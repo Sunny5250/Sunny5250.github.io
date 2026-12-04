@@ -26,6 +26,14 @@
 .publication-list,
 .publication-resources { list-style: none; padding: 0; margin: 0; }
 .publication-list > li { position: relative; }
+.group-card > .publication-list:first-child > li:first-child > .publication {
+  border-start-start-radius: var(--panel-radius);
+  border-start-end-radius: var(--panel-radius);
+}
+.publication-list:last-child > li:last-child > .publication {
+  border-end-start-radius: var(--panel-radius);
+  border-end-end-radius: var(--panel-radius);
+}
 .publication-list > li + li::before {
   position: absolute;
   content: "";
@@ -70,6 +78,8 @@
 .publication-title a { color: var(--ink); text-decoration: none; }
 .publication-title a:is(:hover,:focus-visible) { color: var(--accent); text-decoration: underline; }
 .publication-authors { color: var(--authors); font-size: 13.5px; line-height: 1.55; margin: 0 0 12px; }
+.publication-author { white-space: nowrap; }
+.publication-title { text-wrap: pretty; }
 .publication-authors strong {
   color: var(--ink);
   font-weight: 600;
@@ -122,6 +132,8 @@
 .publication-zoom [data-figure-pointer-focus]:focus { outline: none; }
 
 @media (max-width: 720px) {
+  /* Vertical padding on an inline link enlarges its hit area without shifting its line. */
+  .publication-resources a { padding-block: 12px; }
   .publication { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .publication-figure { grid-row: 1; }
   .publication-filters { --lg-tab-width: 112px; }

@@ -52,6 +52,7 @@
 .profile-position { margin-bottom: 2px; color: var(--accent); font-size: 15px; font-weight: 600; line-height: 1.5; }
 .profile-affiliation { color: var(--muted); font-size: 14px; line-height: 1.5; }
 .profile-body { grid-area: body; }
+.profile-body p, .news-entry p { text-wrap: pretty; }
 .profile-research { margin-bottom: 8px; color: var(--ink); font-size: 15px; line-height: 1.55; font-weight: 600; }
 .profile-biography { color: var(--secondary); font-size: 15px; line-height: 1.62; }
 .profile-biography a, .news-entry a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent-rim); }
