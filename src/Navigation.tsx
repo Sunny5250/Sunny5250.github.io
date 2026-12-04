@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, TabBar, Toolbar } from 'glisse'
+import { TabBar, Toolbar } from 'glisse'
 import { Icon } from './Icon'
 import { profile } from './data'
 
@@ -44,12 +44,16 @@ function ThemeButton() {
   }, [theme])
 
   const next = theme === 'dark' ? 'light' : 'dark'
-  return <Button size="lg" className="theme-button" icon={<Icon name={next === 'dark' ? 'moon' : 'sun'} />}
-    aria-label={'Switch to ' + next + ' mode'} onClick={() => {
-      preference.current = next
-      try { localStorage.setItem('homepage-theme', next) } catch {}
-      setTheme(next)
-    }} />
+  function toggleTheme() {
+    preference.current = next
+    try { localStorage.setItem('homepage-theme', next) } catch {}
+    setTheme(next)
+  }
+  return <Toolbar className="theme-button" aria-label="Appearance" items={[[{
+    label: 'Switch to ' + next + ' mode',
+    icon: <Icon name={next === 'dark' ? 'moon' : 'sun'} />,
+    onSelect: toggleTheme,
+  }]]} />
 }
 
 export function Navigation() {

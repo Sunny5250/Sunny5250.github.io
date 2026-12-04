@@ -95,7 +95,7 @@ export function News() {
       <SectionHead id="news-heading" label="News" />
       <div className="group-card">
         <ul className="news-list">{recentNews.map(item => <NewsEntry key={item.venue} item={item} />)}</ul>
-        <Disclosure open={open} onToggle={() => setOpen(!open)} id="news-archive" hint="2024"
+        <Disclosure buttonAtEnd open={open} onToggle={() => setOpen(!open)} id="news-archive" hint="2024"
           label={`${open ? 'Hide' : 'Show'} older news (${archivedNews.length})`}>
           <ul className="news-list">{archivedNews.map(item => <NewsEntry key={item.venue} item={item} />)}</ul>
         </Disclosure>
@@ -151,7 +151,9 @@ function Awards() {
                       <strong>{item.title}</strong>
                       {item.original && (
                         <span className="award-original" lang="zh-Hans" title={item.college}>
-                          {item.original.split(' · ')[0]} <span>· {item.original.split(' · ')[1]}</span>
+                          {item.original.split(' · ').map((phrase, index) => (
+                            <span key={phrase}>{index > 0 && ' · '}{phrase}</span>
+                          ))}
                         </span>
                       )}
                     </div>

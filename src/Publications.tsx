@@ -8,7 +8,6 @@ import './publications.css'
 type OpenFigure = (index: number, opener: HTMLElement, viaPointer: boolean) => void
 type IndexedPaper = { paper: Paper; index: number }
 type RowProps = IndexedPaper & { eager: boolean; onOpenFigure: OpenFigure }
-type Filter = 'all' | 'first-author'
 
 const catalogue = papers.map((paper, index) => ({ paper, index }))
 const firstAuthor = catalogue.filter(({ paper }) => paper.role === 'first-author')
@@ -87,23 +86,10 @@ function PublicationList({ entries, eager, onOpenFigure }: {
 }
 
 export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState('all')
   const [expanded, setExpanded] = useState(false)
   const [target, setTarget] = useState<{ id: string; focus: boolean } | null>(null)
   const showAll = filter === 'all'
-  const section = useRef<HTMLElement>(null)
-  const filterBar = useRef<HTMLDivElement>(null)
-  const firstGroup = useRef<HTMLDivElement>(null)
-
-  function chooseFilter(value: string) {
-    const next = value === 'first-author' ? 'first-author' : 'all'
-    // After hiding the co-authors, keep a matching paper in view.
-    if (next === 'first-author' && filterBar.current && firstGroup.current &&
-        firstGroup.current.getBoundingClientRect().bottom <= filterBar.current.getBoundingClientRect().bottom) {
-      section.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-    }
-    setFilter(next)
-  }
 
   useEffect(() => {
     function reveal(hash: string, focus: boolean) {
@@ -152,12 +138,14 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
   }, [target])
 
   return (
-    <section ref={section} className="publications" id="publications" aria-labelledby="publications-heading">
-      <h2 className="section-heading publications-heading" id="publications-heading">Publications</h2>
-      <SegmentedControl ref={filterBar} className="publication-filters" size="md" aria-label="Filter publications"
-        items={filterItems} value={filter} onValueChange={chooseFilter} />
+    <section className="publications" id="publications" aria-labelledby="publications-heading">
+      <div className="section-head">
+        <h2 className="section-heading" id="publications-heading">Publications</h2>
+        <SegmentedControl className="publication-filters" size="md" aria-label="Filter publications"
+          items={filterItems} value={filter} onValueChange={setFilter} />
+      </div>
 
-      <div ref={firstGroup} className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
+      <div className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
         <h3 className="publication-group-heading" id="first-author-heading">First-Author Papers</h3>
         <div className="group-card" data-glisse-backdrop="">
           <PublicationList entries={firstAuthor} eager onOpenFigure={onOpenFigure} />

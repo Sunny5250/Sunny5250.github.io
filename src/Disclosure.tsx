@@ -8,9 +8,10 @@ type DisclosureProps = {
   hint: string
   id: string
   children: ReactNode
+  buttonAtEnd?: boolean
 }
 
-export function Disclosure({ open, onToggle, label, hint, id, children }: DisclosureProps) {
+export function Disclosure({ open, onToggle, label, hint, id, children, buttonAtEnd = false }: DisclosureProps) {
   const panel = useRef<HTMLDivElement>(null)
   const initialOpen = useRef(open)
   const lastOpen = useRef(open)
@@ -39,14 +40,18 @@ export function Disclosure({ open, onToggle, label, hint, id, children }: Disclo
   }, [open])
   useLayoutEffect(() => () => motion.current?.cancel(), [])
 
-  return <>
-    <button className="disclosure-button" type="button" aria-expanded={open} aria-controls={id}
-      onClick={onToggle}>
+  const button = (
+    <button className="disclosure-button" type="button" aria-expanded={open} aria-controls={id} onClick={onToggle}>
       <Icon name="chevron" /><span>{label}</span>
       {!open && <span className="disclosure-hint" aria-hidden="true">{hint}</span>}
     </button>
+  )
+
+  return <>
+    {!buttonAtEnd && button}
     <div className="disclosure-panel" id={id} ref={panel} hidden={!initialOpen.current} aria-hidden={!open}>
       {children}
     </div>
+    {buttonAtEnd && button}
   </>
 }

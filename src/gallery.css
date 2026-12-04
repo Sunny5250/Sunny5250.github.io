@@ -4,10 +4,9 @@
   --lg-scrim: rgb(15 26 40 / 0.34);
   overflow: hidden;
   overscroll-behavior: contain;
-  scrollbar-gutter: auto;
 }
 
-/* Glisse locks the document and compensates for its scrollbar until close. */
+/* The root keeps its gutter while Glisse locks page scrolling. */
 html:has(.gallery-dialog[open]) {
   overscroll-behavior: none;
 }
@@ -87,7 +86,7 @@ html:has(.gallery-dialog[open]) body {
   aspect-ratio: var(--gallery-ratio);
   border: 1px solid rgb(20 45 75 / 0.08);
   border-radius: 12px;
-  background: #fafbfd;
+  background: var(--figure-canvas);
   background-clip: padding-box;
   overflow: hidden;
 }
@@ -183,7 +182,7 @@ html:has(.gallery-dialog[open]) body {
   place-content: center;
   margin: 0;
   padding: 8px;
-  background: #fafbfd;
+  background: var(--figure-canvas);
   color: #3f4954;
   text-align: center;
   pointer-events: none;
