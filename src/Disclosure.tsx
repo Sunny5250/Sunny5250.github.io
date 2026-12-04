@@ -5,7 +5,7 @@ type DisclosureProps = {
   open: boolean
   onToggle: () => void
   label: string
-  hint: string
+  hint?: string
   id: string
   children: ReactNode
   buttonAtEnd?: boolean
@@ -43,7 +43,7 @@ export function Disclosure({ open, onToggle, label, hint, id, children, buttonAt
   const button = (
     <button className="disclosure-button" type="button" aria-expanded={open} aria-controls={id} onClick={onToggle}>
       <Icon name="chevron" /><span>{label}</span>
-      {!open && <span className="disclosure-hint" aria-hidden="true">{hint}</span>}
+      {!open && hint && <span className="disclosure-hint" aria-hidden="true">{hint}</span>}
     </button>
   )
 

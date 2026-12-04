@@ -173,8 +173,8 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
         <div className="group-card" data-glisse-backdrop="">
           <PublicationList entries={recent} eager={false} onOpenFigure={onOpenFigure} />
           <Disclosure id="archived-publications" open={expanded}
-            label={`${expanded ? 'Hide' : 'Show'} ${older.length} more papers (ICRA 2025 & 2024 archive)`}
-            hint="ECCV · ACM MM · IJCAI" onToggle={() => setExpanded(open => !open)}>
+            label={`${expanded ? 'Hide' : 'Show'} ${older.length} more papers`}
+            onToggle={() => setExpanded(open => !open)}>
             <PublicationList entries={older} eager={expanded && showAll} onOpenFigure={onOpenFigure} />
           </Disclosure>
         </div>
