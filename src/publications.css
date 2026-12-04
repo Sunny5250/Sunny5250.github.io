@@ -116,7 +116,11 @@
   transition: opacity 160ms ease;
 }
 .publication-image-link img[data-ready] { opacity: 1; }
-.publication-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; }
+.publication-zoom {
+  position: absolute; right: 8px; bottom: 8px; display: flex;
+  --lg-field-glass: color-mix(in srgb, var(--subtle) 88%, transparent);
+  --lg-field-glass-active: color-mix(in srgb, var(--subtle) 97%, transparent);
+}
 .publication-zoom .lg-button { border-radius: 999px; }
 .publication-zoom [data-figure-pointer-focus]:focus { outline: none; }
 
