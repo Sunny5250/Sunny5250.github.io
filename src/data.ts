@@ -143,10 +143,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/lin2026commonality.png",
+      "src": "/assets/img/publication_preview/lin2026commonality-preview.webp",
       "alt": "Figure 1 of Commonality in Few: complete comparison of PatchCore, GraphCore, and CIF memory-based anomaly detection",
-      "width": 1810,
-      "height": 664,
+      "width": 960,
+      "height": 352,
       "href": "/assets/img/publication_preview/lin2026commonality.png"
     }
   },
@@ -189,10 +189,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/lin2025survey.png",
+      "src": "/assets/img/publication_preview/lin2025survey-preview.webp",
       "alt": "Figure 1 of the industrial anomaly-detection survey: RGB, 3D, and multimodal examples with the complete training and inference pipeline",
-      "width": 1912,
-      "height": 706,
+      "width": 960,
+      "height": 354,
       "href": "/assets/img/publication_preview/lin2025survey.png"
     }
   },
@@ -268,10 +268,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/tong2026cadiff.png",
+      "src": "/assets/img/publication_preview/tong2026cadiff-preview.webp",
       "alt": "Figure 1 of CADiff: generated-anomaly examples, attention maps, and combined-anomaly comparisons across all figure panels",
-      "width": 2144,
-      "height": 808,
+      "width": 960,
+      "height": 362,
       "href": "/assets/img/publication_preview/tong2026cadiff.png"
     }
   },
@@ -311,10 +311,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/tong2025component.png",
+      "src": "/assets/img/publication_preview/tong2025component-preview.webp",
       "alt": "Figure 1 of Component-Aware Unsupervised Logical Anomaly Generation: complete comparison of CutPaste, DFMGAN/Anodiff, and ComGEN examples and architectures",
-      "width": 1638,
-      "height": 1146,
+      "width": 583,
+      "height": 408,
       "href": "/assets/img/publication_preview/tong2025component.png"
     }
   },
@@ -355,10 +355,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/lin2025adaptive.png",
+      "src": "/assets/img/publication_preview/lin2025adaptive-preview.webp",
       "alt": "Figure 1: DRealSR visual comparison showing the HR street image and LR, SwinIR, MANet, HAT, RealESRGAN, DASR, ResShift, and SSR detail crops",
-      "width": 1494,
-      "height": 898,
+      "width": 679,
+      "height": 408,
       "href": "/assets/img/publication_preview/lin2025adaptive.png"
     }
   },
@@ -399,10 +399,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/lin2024suppressing.png",
+      "src": "/assets/img/publication_preview/lin2024suppressing-preview.webp",
       "alt": "Figure 1: degradation estimation stability comparison for DASR, KDSR, and USR, with the complete 3D scatter plot and linked 2D variance plot",
-      "width": 2116,
-      "height": 1184,
+      "width": 729,
+      "height": 408,
       "href": "/assets/img/publication_preview/lin2024suppressing.png"
     }
   },
@@ -432,10 +432,10 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/zhao2024mixed.png",
+      "src": "/assets/img/publication_preview/zhao2024mixed-preview.webp",
       "alt": "Figure 1 of Mixed Noise: mixed-noise synthesis, student-teacher mutual constraint, and anomaly localization framework",
-      "width": 1562,
-      "height": 498,
+      "width": 960,
+      "height": 306,
       "href": "/assets/img/publication_preview/zhao2024mixed.png"
     }
   },
@@ -469,7 +469,7 @@ export const papers: Paper[] = [
       }
     ],
     "figure": {
-      "src": "/assets/img/publication_preview/chang2024fduad.png",
+      "src": "/assets/img/publication_preview/chang2024fduad-preview.webp",
       "alt": "Figure 1 of FD-UAD: complete factory platform, multi-sensor imaging software, and solid, liquid, and infrared camera group",
       "width": 360,
       "height": 260,
@@ -482,6 +482,7 @@ export const education = [
   {
     "name": "Fudan University",
     "href": "https://www.fudan.edu.cn/",
+    "logoWebp": "/assets/img/education/fudan-160.webp",
     "logo": {
       "src": "/assets/img/education/1024px-Fudan_University_Logo.svg.png",
       "alt": "Fudan University logo",
@@ -508,6 +509,7 @@ export const education = [
   {
     "name": "East China University of Science and Technology",
     "href": "https://www.ecust.edu.cn/",
+    "logoWebp": "/assets/img/education/ecust-160.webp",
     "logo": {
       "src": "/assets/img/education/1024px-ECUST_New_Logo.png",
       "alt": "East China University of Science and Technology logo",

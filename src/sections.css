@@ -178,3 +178,26 @@
   .profile-name-zh { font-size: 18px; }
   .profile-name .name-rule { display: none; }
 }
+
+.copy-status {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  font: 500 14px/1.5 var(--font-sans);
+}
+.copy-toast {
+  padding: 9px 16px;
+  border-radius: 999px;
+  animation: copy-toast-out 180ms ease-out 2320ms forwards;
+}
+@keyframes copy-toast-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media print {
+  .copy-status { display: none; }
+}

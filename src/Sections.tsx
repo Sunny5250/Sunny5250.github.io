@@ -1,5 +1,5 @@
-import { Button } from 'glisse'
-import { useEffect, useRef, useState } from 'react'
+import { Button, Glass } from 'glisse'
+import { useEffect, useState } from 'react'
 import { awards, education, news, profile, service, type NewsItem } from './data'
 import { Disclosure } from './Disclosure'
 import { ContentLink } from './ContentLink'
@@ -8,16 +8,25 @@ import './sections.css'
 
 function ProfileActions() {
   const [email, scholar, github] = profile.contacts
+  const address = email.href.slice('mailto:'.length)
   const [copied, setCopied] = useState(false)
-  const resetTimer = useRef<number>()
-  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
+  const [copyReceipt, setCopyReceipt] = useState(0)
+
+  useEffect(() => {
+    if (!copyReceipt) return
+    const resetLabel = window.setTimeout(() => setCopied(false), 1800)
+    const dismissToast = window.setTimeout(() => setCopyReceipt(0), 2500)
+    return () => {
+      window.clearTimeout(resetLabel)
+      window.clearTimeout(dismissToast)
+    }
+  }, [copyReceipt])
 
   async function copyEmail() {
     try {
-      await navigator.clipboard.writeText(email.href.slice('mailto:'.length))
+      await navigator.clipboard.writeText(address)
       setCopied(true)
-      window.clearTimeout(resetTimer.current)
-      resetTimer.current = window.setTimeout(() => setCopied(false), 1800)
+      setCopyReceipt(receipt => receipt + 1)
     } catch {
       window.location.assign(email.href)
     }
@@ -25,9 +34,9 @@ function ProfileActions() {
 
   return (
     <div className="profile-actions" aria-label="Contact and academic profiles" role="group">
-      <Button size="md" variant="filled" className="email-action" title={email.href.slice('mailto:'.length)}
+      <Button size="md" variant="filled" className="email-action" title={address}
         data-href={email.href} icon={<Icon name="mail" />} onClick={copyEmail}>
-        <span aria-live="polite">{copied ? 'Copied' : email.label}</span>
+        <span>{copied ? 'Copied' : email.label}</span>
       </Button>
       {[scholar, github].map(contact => {
         const isScholar = contact === scholar
@@ -38,6 +47,9 @@ function ProfileActions() {
           </Button>
         )
       })}
+      <div className="copy-status" role="status" aria-live="polite" aria-atomic="true">
+        {copyReceipt > 0 && <Glass key={copyReceipt} variant="regular" className="copy-toast">Copied {address}</Glass>}
+      </div>
     </div>
   )
 }
@@ -45,9 +57,10 @@ function ProfileActions() {
 export function Intro() {
   return (
     <section className="group-card profile-card" id="profile" aria-labelledby="profile-heading">
-      <div className="portrait-frame">
+      <picture className="portrait-frame">
+        <source type="image/webp" srcSet="/assets/img/portrait.webp" />
         <img {...profile.portrait} className="profile-portrait" {...{ fetchpriority: 'high' }} />
-      </div>
+      </picture>
       <div className="profile-identity">
         <h1 id="profile-heading" className="profile-name">
           <span>{profile.name}</span><span className="name-rule" aria-hidden="true" />
@@ -111,7 +124,12 @@ function Education() {
       <ul className="group-card education-list">
         {education.map(university => (
           <li className="education-entry" key={university.name}>
-            <div className="education-logo-frame"><img {...university.logo} className="education-logo" loading="lazy" decoding="async" /></div>
+            <div className="education-logo-frame">
+              <picture>
+                <source type="image/webp" srcSet={university.logoWebp} />
+                <img {...university.logo} className="education-logo" loading="lazy" decoding="async" />
+              </picture>
+            </div>
             <div className="education-information">
               <h3><ContentLink href={university.href}>{university.name}</ContentLink></h3>
               <ul className="education-departments">

@@ -37,7 +37,10 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: RowProps) {
           onLoad={event => {
             const image = event.currentTarget
             void image.decode().catch(() => undefined).then(() => setReady(true))
-          }} onError={() => setReady(true)} />
+          }} onError={({ currentTarget: image }) => {
+            if (image.getAttribute('src') !== figure.href) image.setAttribute('src', figure.href)
+            else setReady(true)
+          }} />
       </a>
       <div className="publication-zoom">
         <Button ref={zoom} size="sm" icon={<Icon name="zoom" />}
