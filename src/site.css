@@ -152,6 +152,9 @@ a { color: var(--accent); text-underline-offset: .15em; }
   .disclosure-button { flex-wrap: wrap; }
   .disclosure-button > span:first-of-type { flex: 1 1 150px; }
 }
+@media (max-width: 359px) {
+  .site-nav .lg-toolbar-item { letter-spacing: -.03em; }
+}
 @media print {
   :root, :root[data-theme] {
     color-scheme: light;
