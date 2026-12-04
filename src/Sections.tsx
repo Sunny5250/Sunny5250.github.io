@@ -1,0 +1,185 @@
+import { Button } from 'glisse'
+import { useEffect, useRef, useState } from 'react'
+import { awards, education, news, profile, service, type NewsItem } from './data'
+import { Disclosure } from './Disclosure'
+import { Icon } from './Icon'
+import './sections.css'
+
+function ProfileActions() {
+  const [email, scholar, github] = profile.contacts
+  const [copied, setCopied] = useState(false)
+  const resetTimer = useRef<number>()
+  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email.href.slice('mailto:'.length))
+      setCopied(true)
+      window.clearTimeout(resetTimer.current)
+      resetTimer.current = window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      window.location.assign(email.href)
+    }
+  }
+
+  return (
+    <div className="profile-actions" aria-label="Contact and academic profiles" role="group">
+      <Button size="md" variant="filled" className="email-action" title={email.href.slice('mailto:'.length)}
+        data-href={email.href} icon={<Icon name="mail" />} onClick={copyEmail}>
+        <span aria-live="polite">{copied ? 'Copied' : email.label}</span>
+      </Button>
+      {[scholar, github].map(contact => {
+        const isScholar = contact === scholar
+        return (
+          <Button key={contact.href} size="md" role="link" aria-label={contact.label}
+            data-href={contact.href} icon={<Icon name={isScholar ? 'scholar' : 'github'} />}
+            onClick={() => window.open(contact.href, '_blank', 'noopener,noreferrer')}>
+            {isScholar ? 'Scholar' : contact.label}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Intro() {
+  return (
+    <section className="group-card profile-card" id="profile" aria-labelledby="profile-heading">
+      <div className="portrait-frame">
+        <img {...profile.portrait} className="profile-portrait" {...{ fetchpriority: 'high' }} />
+      </div>
+      <div className="profile-identity">
+        <h1 id="profile-heading" className="profile-name">
+          <span>{profile.name}</span><span className="name-rule" aria-hidden="true" />
+          <span className="profile-name-zh" lang="zh-Hans">{profile.nameZh}</span>
+        </h1>
+        <p className="profile-position">{profile.position}</p>
+        <p className="profile-affiliation">{profile.affiliation}</p>
+      </div>
+      <div className="profile-body">
+        <p className="profile-research">My research focuses on computer vision, multimodal learning, and embodied AI.</p>
+        <p className="profile-biography">
+          {profile.biographyBeforeAdvisor}<a href={profile.advisor.href}>{profile.advisor.label}</a>{profile.biographyAfterAdvisor}
+        </p>
+      </div>
+      <ProfileActions />
+    </section>
+  )
+}
+
+function SectionHead({ id, label }: { id: string; label: string }) {
+  return <header className="section-head"><h2 className="section-heading" id={id}>{label}</h2></header>
+}
+
+function NewsEntry({ item }: { item: NewsItem }) {
+  const { date, text, venue, link } = item
+  const nameAt = link ? text.indexOf(link.label) : -1
+  return (
+    <li className="dated-row news-entry">
+      <time dateTime={date} className="section-date">{date}</time>
+      <p>
+        {link && nameAt !== -1 ? <>{text.slice(0, nameAt)}<a href={link.href}>{link.label}</a>{text.slice(nameAt + link.label.length)}</> : text}
+        {' '}<span className="news-outlet"><strong>{venue}</strong>.</span>
+      </p>
+    </li>
+  )
+}
+
+const recentNews = news.filter(item => !item.archived)
+const archivedNews = news.filter(item => item.archived)
+
+export function News() {
+  const [open, setOpen] = useState(false)
+  return (
+    <section id="news" aria-labelledby="news-heading">
+      <SectionHead id="news-heading" label="News" />
+      <div className="group-card">
+        <ul className="news-list">{recentNews.map(item => <NewsEntry key={item.venue} item={item} />)}</ul>
+        <Disclosure open={open} onToggle={() => setOpen(!open)} id="news-archive" hint="2024"
+          label={`${open ? 'Hide' : 'Show'} older news (${archivedNews.length})`}>
+          <ul className="news-list">{archivedNews.map(item => <NewsEntry key={item.venue} item={item} />)}</ul>
+        </Disclosure>
+      </div>
+    </section>
+  )
+}
+
+function Education() {
+  return (
+    <section id="education" aria-labelledby="education-heading">
+      <SectionHead id="education-heading" label="Education" />
+      <ul className="group-card education-list">
+        {education.map(university => (
+          <li className="education-entry" key={university.name}>
+            <div className="education-logo-frame"><img {...university.logo} className="education-logo" loading="lazy" decoding="async" /></div>
+            <div className="education-information">
+              <h3><a href={university.href}>{university.name}</a></h3>
+              <ul className="education-departments">
+                {university.departments.map(department => <li key={department.href}><a href={department.href}>{department.label}</a></li>)}
+              </ul>
+              <ul className="education-stages">
+                {university.stages.map(stage => (
+                  <li className="education-stage" key={stage.program} data-current={stage.period.endsWith('Present') || undefined}>
+                    <span className="education-program">{stage.program}</span>
+                    <span className="education-period section-date">{stage.period}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Awards() {
+  return (
+    <section id="awards" aria-labelledby="awards-heading">
+      <SectionHead id="awards-heading" label="Awards" />
+      <div className="group-card">
+        {awards.map((group, index) => {
+          const heading = index === 0 ? 'fudan-awards-heading' : 'ecust-awards-heading'
+          return (
+            <div className="award-group" role="group" aria-labelledby={heading} key={group.institution}>
+              <h3 id={heading}>{group.institution}</h3>
+              <ul className="award-list">
+                {group.items.map(item => (
+                  <li className="dated-row award-entry" key={item.title}>
+                    <time dateTime={item.date} className="section-date">{item.date}</time>
+                    <div className="award-description">
+                      <strong>{item.title}</strong>
+                      {item.original && (
+                        <span className="award-original" lang="zh-Hans" title={item.college}>
+                          {item.original.split(' · ')[0]} <span>· {item.original.split(' · ')[1]}</span>
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function Service() {
+  return (
+    <section id="service" aria-labelledby="service-heading">
+      <SectionHead id="service-heading" label="Service" />
+      <div className="group-card service-row">
+        <h3 id="conference-reviewer">{service.role}</h3>
+        <ul className="service-list" aria-labelledby="conference-reviewer">
+          {service.entries.map(entry => <li key={entry}>{entry}</li>)}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+export function Credentials() {
+  return <><Education /><Awards /><Service /></>
+}

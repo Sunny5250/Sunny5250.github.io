@@ -1,0 +1,147 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Button, TabBar, Toolbar } from 'glisse'
+import { Icon } from './Icon'
+import { profile } from './data'
+
+const items = ['Profile', 'News', 'Publications', 'Education', 'Awards', 'Service'].map(name => ({
+  label: name === 'Publications' ? <span className="nav-publications-label">{name}</span> : name,
+  value: name.toLowerCase(),
+  href: '#' + name.toLowerCase(),
+}))
+
+type Theme = 'light' | 'dark'
+function storedTheme(): Theme | null {
+  try {
+    const value = localStorage.getItem('homepage-theme')
+    return value === 'dark' || value === 'light' ? value : null
+  } catch { return null }
+}
+
+function ThemeButton() {
+  const [theme, setTheme] = useState<Theme>(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+  const preference = useRef(storedTheme())
+  useEffect(() => {
+    const system = matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setTheme(preference.current ?? (system.matches ? 'dark' : 'light'))
+    const readStorage = (event: StorageEvent) => {
+      if (event.key !== 'homepage-theme' && event.key !== null) return
+      preference.current = storedTheme()
+      sync()
+    }
+    sync()
+    system.addEventListener('change', sync)
+    window.addEventListener('storage', readStorage)
+    return () => {
+      system.removeEventListener('change', sync)
+      window.removeEventListener('storage', readStorage)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = theme === 'dark' ? '#0c0d10' : '#f2f2f7'
+  }, [theme])
+
+  const next = theme === 'dark' ? 'light' : 'dark'
+  return <Button size="lg" className="theme-button" icon={<Icon name={next === 'dark' ? 'moon' : 'sun'} />}
+    aria-label={'Switch to ' + next + ' mode'} onClick={() => {
+      preference.current = next
+      try { localStorage.setItem('homepage-theme', next) } catch {}
+      setTheme(next)
+    }} />
+}
+
+export function Navigation() {
+  const header = useRef<HTMLElement>(null)
+  const requested = useRef<string | null>(null)
+  const [active, setActive] = useState('profile')
+
+  useLayoutEffect(() => {
+    const sections = items.map(item => document.getElementById(item.value)!)
+    const bar = header.current!
+    let frame = 0
+    function update() {
+      frame = 0
+      const offset = Math.ceil(bar.getBoundingClientRect().height) + 8
+      const root = document.documentElement
+      if (root.style.getPropertyValue('--anchor-offset') !== offset + 'px') {
+        root.style.setProperty('--anchor-offset', offset + 'px')
+      }
+      if (requested.current && location.hash !== '#' + requested.current) requested.current = null
+      if (requested.current) {
+        setActive(requested.current)
+        return
+      }
+      const readingLine = offset + 3
+      const current = sections.filter(section => section.getBoundingClientRect().top <= readingLine).at(-1)
+      const atEnd = window.scrollY > 0 && window.scrollY + innerHeight >= root.scrollHeight - 2
+      setActive(atEnd ? 'service' : current?.id ?? 'profile')
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    function manual() {
+      requested.current = null
+      schedule()
+    }
+    function releaseOnKey(event: KeyboardEvent) {
+      if (!event.defaultPrevented && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) manual()
+    }
+    function followLocation() {
+      requested.current = items.find(item => item.href === location.hash)?.value ?? null
+      schedule()
+    }
+    const observer = new ResizeObserver(schedule)
+    observer.observe(bar)
+    sections.forEach(section => observer.observe(section))
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('wheel', manual, { passive: true })
+    window.addEventListener('touchmove', manual, { passive: true })
+    window.addEventListener('pointerdown', manual, { passive: true })
+    window.addEventListener('keydown', releaseOnKey)
+    window.addEventListener('hashchange', followLocation)
+    requested.current = items.find(item => item.href === location.hash)?.value ?? null
+    update()
+    const target = document.getElementById(location.hash.slice(1))
+    if (target && items.some(item => item.value === target.id)) target.scrollIntoView({block: 'start'})
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('wheel', manual)
+      window.removeEventListener('touchmove', manual)
+      window.removeEventListener('pointerdown', manual)
+      window.removeEventListener('keydown', releaseOnKey)
+      window.removeEventListener('hashchange', followLocation)
+    }
+  }, [])
+
+  function select(id: string) {
+    requested.current = id
+    setActive(id)
+  }
+  return <header className="site-header" ref={header}>
+    <div className="outer-shell">
+      <Toolbar className="site-toolbar" aria-label="Homepage toolbar" onClick={event => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+        const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null
+        if (!link) return
+        const target = document.getElementById(link.hash.slice(1))
+        if (!target) return
+        event.preventDefault()
+        select(target.id)
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash)
+        const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        if (target.id === 'profile') window.scrollTo({ top: 0, behavior })
+        else target.scrollIntoView({ block: 'start', behavior })
+      }} items={[
+        [{ label: profile.name, href: '#profile', onSelect: () => select('profile') }],
+        'spacer',
+        <div className="nav-slot"><TabBar aria-label="Primary navigation" className="section-nav"
+          items={items} value={active} onValueChange={select} /></div>,
+        <ThemeButton />,
+      ]} />
+    </div>
+  </header>
+}
