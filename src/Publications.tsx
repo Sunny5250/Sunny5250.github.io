@@ -173,7 +173,7 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
         <div className="group-card" data-glisse-backdrop="">
           <PublicationList entries={recent} eager={false} onOpenFigure={onOpenFigure} />
           <Disclosure id="archived-publications" open={expanded}
-            label={`${expanded ? 'Hide' : 'Show'} ${older.length} more papers`}
+            label={`${expanded ? 'Hide' : 'Show'} older papers (${older.length})`}
             onToggle={() => setExpanded(open => !open)}>
             <PublicationList entries={older} eager={expanded && showAll} onOpenFigure={onOpenFigure} />
           </Disclosure>
