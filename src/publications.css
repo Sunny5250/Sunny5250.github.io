@@ -7,7 +7,7 @@
 }
 
 .publication-filters {
-  --lg-tab-width: 100px;
+  --lg-tab-width: 128px;
   margin-inline-start: auto;
   border-radius: 999px;
 }
@@ -127,7 +127,16 @@
 @media (max-width: 720px) {
   .publication { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .publication-figure { grid-row: 1; }
-  .publication-filters { --lg-tab-width: 94px; }
+  .publication-filters { --lg-tab-width: 112px; }
+  .publication-filters :is(.lg-tab, .lg-tab-copy) { font-size: 12px; }
+}
+
+@media (min-width: 384px) and (max-width: 419px) {
+  .section-head.publications-head {
+    padding-inline-end: clamp(0px, calc(100% - 358px), var(--pad-x));
+    gap: 8px;
+  }
+  .publications-head .section-heading { font-size: 20px; }
 }
 
 @media print {

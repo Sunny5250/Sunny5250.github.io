@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, TabBar, Toolbar } from 'glisse'
+import { Button, Toolbar } from 'glisse'
 import { Icon } from './Icon'
 import { profile } from './data'
 
 const items = ['Profile', 'News', 'Publications', 'Education', 'Awards', 'Service'].map(name => ({
-  label: name === 'Publications' ? <span className="nav-publications-label">{name}</span> : name,
+  label: name,
   value: name.toLowerCase(),
   href: '#' + name.toLowerCase(),
 }))
@@ -117,31 +117,30 @@ export function Navigation() {
     }
   }, [])
 
-  function select(id: string) {
+  function scrollToSection(id: string) {
+    const target = document.getElementById(id)
+    if (!target) return
     requested.current = id
     setActive(id)
+    const hash = '#' + id
+    if (location.hash !== hash) history.pushState(null, '', hash)
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    if (id === 'profile') window.scrollTo({ top: 0, behavior })
+    else target.scrollIntoView({ block: 'start', behavior })
   }
   return <header className="site-header" ref={header}>
-    <div className="outer-shell">
-      <Toolbar className="site-toolbar" aria-label="Homepage toolbar" onClick={event => {
+    <div className="outer-shell site-toolbar">
+      <Toolbar className="site-brand" aria-label="Homepage" items={[[{ label: profile.name, href: '#profile' }]]} onClick={event => {
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-        const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null
-        if (!link) return
-        const target = document.getElementById(link.hash.slice(1))
-        if (!target) return
         event.preventDefault()
-        select(target.id)
-        if (location.hash !== link.hash) history.pushState(null, '', link.hash)
-        const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-        if (target.id === 'profile') window.scrollTo({ top: 0, behavior })
-        else target.scrollIntoView({ block: 'start', behavior })
-      }} items={[
-        [{ label: profile.name, href: '#profile', onSelect: () => select('profile') }],
-        'spacer',
-        <div className="nav-slot"><TabBar aria-label="Primary navigation" className="section-nav"
-          items={items} value={active} onValueChange={select} /></div>,
-        <ThemeButton />,
-      ]} />
+        scrollToSection('profile')
+      }} />
+      <nav className="site-nav" aria-label="Primary navigation">
+        <Toolbar aria-label="Page sections" items={[items.map(({ label, value }) => ({
+          label, pressed: active === value, onSelect: () => scrollToSection(value),
+        }))]} />
+      </nav>
+      <ThemeButton />
     </div>
   </header>
 }
