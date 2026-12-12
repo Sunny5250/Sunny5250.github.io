@@ -1,5 +1,7 @@
-import { Button, Modal, ScrollArea, Spinner } from 'glisse';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupText } from '@/components/liquid-glass';
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog';
+import { Icon } from './Icon';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { papers } from './data';
 import './gallery.css';
@@ -37,11 +39,6 @@ const panDirections: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
 };
 
-function setInitialFocus(button: HTMLButtonElement | null) {
-  // Glisse calls showModal() after mount. Let the native dialog focus this control.
-  button?.setAttribute('autofocus', '');
-}
-
 function ZoomIcon({ plus }: { plus?: boolean }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -52,21 +49,18 @@ function ZoomIcon({ plus }: { plus?: boolean }) {
 
 export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   const [lastIndex, setLastIndex] = useState(0);
-  // Keep the figure in the native dialog while Glisse finishes closing it.
+  // Keep the current figure visible throughout the closing transition.
   if (index !== null && index !== lastIndex) setLastIndex(index);
   const current = index ?? lastIndex;
   const paper = papers[current];
   const { figure } = paper;
   const hasPreview = figure.src !== figure.href;
 
-  const dialog = useRef<HTMLDialogElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const artwork = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const closeButton = useRef<HTMLButtonElement | null>(null);
   const zoomControls = useRef<HTMLDivElement>(null);
-  const zoomInButton = useRef<HTMLButtonElement>(null);
-  const zoomOutButton = useRef<HTMLButtonElement>(null);
   const drag = useRef<Grab | null>(null);
   const tap = useRef<(Point & { touch: boolean }) | null>(null);
   const zoomFrom = useRef<DOMRect | null>(null);
@@ -80,25 +74,6 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   const canZoom = Boolean(fullSize || previewReady);
   const hasError = failed && (!hasPreview || !previewReady);
   const size = fullSize ?? figure;
-
-  const containScroll = useCallback((event: Event) => {
-    const view = canvas.current;
-    const canPan = view?.hasAttribute('data-zoomed') && event.target instanceof Node && view.contains(event.target);
-    if (dialog.current?.open && !canPan && event.cancelable) event.preventDefault();
-  }, []);
-
-  const setDialog = useCallback((element: HTMLDialogElement | null) => {
-    dialog.current?.removeEventListener('wheel', containScroll);
-    dialog.current?.removeEventListener('touchmove', containScroll);
-    dialog.current = element;
-    element?.addEventListener('wheel', containScroll, { passive: false });
-    element?.addEventListener('touchmove', containScroll, { passive: false });
-  }, [containScroll]);
-
-  const setCloseButton = useCallback((button: HTMLButtonElement | null) => {
-    closeButton.current = button;
-    setInitialFocus(button);
-  }, []);
 
   useLayoutEffect(() => {
     if (index === null) return;
@@ -168,15 +143,16 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   function fit() {
     if (!zoomed) return;
     changeZoom(1);
-    const zoomIn = zoomInButton.current;
     // Fit and Zoom out become disabled at 1×, so keep focus on an available control.
-    zoomIn?.focus({ preventScroll: true });
+    if (zoomControls.current?.contains(document.activeElement)) {
+      zoomControls.current.querySelector<HTMLButtonElement>('.gallery-zoom-in')?.focus({ preventScroll: true });
+    }
   }
 
   function zoomIn() {
     changeZoom(zoom * 2);
-    if (zoom * 2 === maximumZoom && document.activeElement === zoomInButton.current) {
-      zoomOutButton.current?.focus({ preventScroll: true });
+    if (zoom * 2 === maximumZoom && document.activeElement?.matches('.gallery-zoom-in')) {
+      zoomControls.current?.querySelector<HTMLButtonElement>('.gallery-zoom-out')?.focus({ preventScroll: true });
     }
   }
 
@@ -194,7 +170,7 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
     onIndexChange((current + step + papers.length) % papers.length);
   }
 
-  function handleKeys(event: KeyboardEvent<HTMLDialogElement>) {
+  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const { key, shiftKey } = event;
 
@@ -202,15 +178,16 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
     else if (key === 'ArrowRight' && !shiftKey) navigate(1);
     else if (key === '+' || key === '=') zoomIn();
     else if (key === '-' || key === '−') zoomOut();
-    else if (key === '0') {
-      if (zoomed && zoomControls.current?.contains(document.activeElement)) fit();
-      else if (zoomed) changeZoom(1);
-    } else if (zoomed && panDirections[key]) {
+    else if (key === '0') fit();
+    else if (zoomed && panDirections[key]) {
       const { x, y } = panDirections[key];
       canvas.current?.scrollBy({ left: x * 64, top: y * 64, behavior: 'instant' });
     } else return;
 
+    // Handle figure shortcuts before a focused toolbar can consume the arrow keys.
+    // Home and End still reach either button within each pair.
     event.preventDefault();
+    event.stopPropagation();
   }
 
   function startPan(event: PointerEvent<HTMLDivElement>) {
@@ -281,28 +258,36 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
   } as CSSProperties;
 
   return (
-    <Modal
-      ref={setDialog}
-      className="gallery-dialog"
-      open={index !== null}
-      onOpenChange={open => { if (!open) onClose(); }}
-      onKeyDown={handleKeys}
-      aria-describedby="gallery-caption"
-      size="lg"
-    >
-      <Modal.Header className="gallery-header">
-        <Modal.Title className="gallery-title">Publication figure</Modal.Title>
-        <div className="gallery-zoom-controls" ref={zoomControls}>
-          <Button ref={zoomOutButton} aria-label="Zoom out" title="Zoom out (−)" icon={<ZoomIcon />} disabled={!zoomed} onClick={zoomOut} />
-          <span className="gallery-scale" role="status" aria-label={`${zoom} times fit size`}>{zoom}×</span>
-          <Button ref={zoomInButton} aria-label="Zoom in" title="Zoom in (+)" icon={<ZoomIcon plus />} disabled={!canZoom || zoom >= maximumZoom} onClick={zoomIn} />
-          <Button disabled={!zoomed} onClick={fit} title="Fit (0)">Fit</Button>
+    <GlassDialog open={index !== null} onOpenChange={open => { if (!open) onClose(); }}>
+      <GlassDialogContent
+        className="gallery-dialog"
+        initialFocus={() => closeButton.current}
+        onKeyDownCapture={handleKeys}
+        dim={0.4}
+        tint={0.8}
+      >
+        <div className="gallery-header">
+          <GlassDialogTitle className="gallery-title" aria-live="polite">{paper.title}</GlassDialogTitle>
+          <div className="gallery-zoom-controls" ref={zoomControls}>
+            <GlassButtonGroup aria-label="Figure zoom" className="bg-(--surface) text-(--ink)">
+              <GlassButtonGroupItem className="gallery-zoom-out" aria-label="Zoom out" title="Zoom out (−)" disabled={!zoomed} onClick={zoomOut}>
+                <ZoomIcon />
+              </GlassButtonGroupItem>
+              <GlassButtonGroupText className="gallery-scale px-1!" role="status" aria-label={`${zoom} times fit size`}>{zoom}×</GlassButtonGroupText>
+              <GlassButtonGroupItem className="gallery-zoom-in" aria-label="Zoom in" title="Zoom in (+)" disabled={!canZoom || zoom >= maximumZoom} onClick={zoomIn}>
+                <ZoomIcon plus />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+            <GlassButton material="tinted" className="bg-(--surface) text-(--ink) px-4!" disabled={!zoomed} onClick={fit} title="Fit (0)">Fit</GlassButton>
+          </div>
+          <GlassButton ref={closeButton} className="gallery-close w-10 px-0! bg-(--surface) text-(--ink)"
+            material="tinted" aria-label="Close figure preview" title="Close (Esc)" onClick={onClose}
+            icon={<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" />
+            </svg>} />
         </div>
-        <Modal.Close aria-label="Close figure preview" ref={setCloseButton} />
-      </Modal.Header>
-      <Modal.Body className="gallery-body">
         <div className="gallery-viewport" style={viewportStyle} data-zoomed={zoomed || undefined}>
-          <ScrollArea
+          <div
             ref={canvas}
             className="gallery-canvas"
             data-zoomed={zoomed || undefined}
@@ -321,21 +306,12 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
             <div className="gallery-stage">
               <div key={figure.href} ref={artwork} className="gallery-artwork"
                 data-status={canZoom ? 'ready' : hasError ? 'error' : 'loading'}>
-                {!previewReady && !failed && (
-                  <div className="gallery-loading" data-loaded={Boolean(fullSize) || undefined} role={fullSize ? undefined : 'status'} aria-hidden={Boolean(fullSize) || undefined}>
-                    {!fullSize && (
-                      <>
-                        <Spinner size="sm" aria-hidden="true" />
-                        <span className="gallery-announcement">Loading figure</span>
-                      </>
-                    )}
-                  </div>
-                )}
+                {!canZoom && !hasError && <div className="gallery-loading" role="status">Loading figure…</div>}
                 {hasPreview && (
                   <img
                     className="gallery-preview"
-                    data-glisse-backdrop=""
                     src={figure.src}
+                    data-replaced={Boolean(fullSize) || undefined}
                     alt=""
                     aria-hidden="true"
                     decoding="sync"
@@ -346,7 +322,6 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
                 <img
                   ref={image}
                   className="gallery-image"
-                  data-glisse-backdrop=""
                   data-ready={Boolean(fullSize) || undefined}
                   src={figure.href}
                   alt={figure.alt}
@@ -358,19 +333,26 @@ export function Gallery({ index, onIndexChange, onClose }: GalleryProps) {
                 {hasError && <p className="gallery-error" role="status">Unable to load this figure. Use “Open original”.</p>}
               </div>
             </div>
-          </ScrollArea>
+          </div>
         </div>
-        <p id="gallery-caption" className="gallery-caption" aria-live="polite">{paper.title}</p>
-        <span id="gallery-pan-help" className="gallery-announcement">
-          Click or tap the figure to toggle between fit and 2×. Use Left and Right to switch figures, plus and minus to zoom, or 0 to fit. Drag to pan, or use Up, Down, Shift+Left or Shift+Right.
+        <span id="gallery-pan-help" className="sr-only">
+          Click or tap the figure to toggle between fit and 2×. Use Left and Right to switch figures, plus and minus to zoom, or 0 to fit. Drag to pan, or use Up, Down, Shift+Left or Shift+Right. Use Home and End to move within a toolbar.
         </span>
-      </Modal.Body>
-      <Modal.Footer className="gallery-footer">
-        <Button className="gallery-previous" onClick={() => navigate(-1)}>Previous</Button>
-        <span className="gallery-counter" aria-live="polite">{current + 1} / {papers.length}</span>
-        <Button className="gallery-next" onClick={() => navigate(1)}>Next</Button>
-        <Button className="gallery-original" onClick={() => window.open(figure.href, '_blank', 'noopener,noreferrer')}>Open original</Button>
-      </Modal.Footer>
-    </Modal>
+        <div className="gallery-footer">
+          <GlassButtonGroup aria-label="Browse figures" className="bg-(--surface) text-(--ink)">
+            <GlassButtonGroupItem className="gallery-previous" aria-label="Previous" title="Previous (←)" onClick={() => navigate(-1)}>
+              <Icon name="previous" />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupText className="gallery-counter px-1!" aria-live="polite">{current + 1} / {papers.length}</GlassButtonGroupText>
+            <GlassButtonGroupItem className="gallery-next" aria-label="Next" title="Next (→)" onClick={() => navigate(1)}>
+              <Icon name="next" />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
+          <GlassButton asChild material="tinted" className="gallery-original bg-(--surface) text-(--ink) px-4!" icon={<Icon name="external" />}>
+            <a href={figure.href} target="_blank" rel="noopener noreferrer">Open original</a>
+          </GlassButton>
+        </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

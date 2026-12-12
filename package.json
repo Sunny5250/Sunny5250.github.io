@@ -6,24 +6,25 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "postinstall": "patch-package --error-on-fail"
+    "preview": "vite preview"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "glisse": "1.0.2",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "@types/react": "^18.3.32",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^5.2.0",
-    "patch-package": "^8.0.1",
     "typescript": "5.9",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "tailwindcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.3"
   }
 }

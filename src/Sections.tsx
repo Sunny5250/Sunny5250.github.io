@@ -1,56 +1,67 @@
-import { Button, Glass } from 'glisse'
-import { useEffect, useState } from 'react'
+import { GlassButton } from '@/components/liquid-glass'
+import { useEffect, useRef, useState } from 'react'
 import { awards, education, news, profile, service, type NewsItem } from './data'
 import { Disclosure } from './Disclosure'
 import { ContentLink } from './ContentLink'
 import { Icon } from './Icon'
 import './sections.css'
 
+// Keep the glass notification code out of the reading path.
+const loadNotifications = () => import('@/components/liquid-glass/glass-toast').catch(() => null)
+
 function ProfileActions() {
   const [email, scholar, github] = profile.contacts
   const address = email.href.slice('mailto:'.length)
   const [copied, setCopied] = useState(false)
-  const [copyReceipt, setCopyReceipt] = useState(0)
+  const [notifications, setNotifications] = useState<Awaited<ReturnType<typeof loadNotifications>>>(null)
+  const resetTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
 
-  useEffect(() => {
-    if (!copyReceipt) return
-    const resetLabel = window.setTimeout(() => setCopied(false), 1800)
-    const dismissToast = window.setTimeout(() => setCopyReceipt(0), 2500)
-    return () => {
-      window.clearTimeout(resetLabel)
-      window.clearTimeout(dismissToast)
-    }
-  }, [copyReceipt])
+  function prepareNotifications() {
+    if (!notifications) void loadNotifications().then(setNotifications)
+  }
 
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(address)
-      setCopied(true)
-      setCopyReceipt(receipt => receipt + 1)
     } catch {
       window.location.assign(email.href)
+      return
+    }
+    setCopied(true)
+    window.clearTimeout(resetTimer.current)
+    resetTimer.current = window.setTimeout(() => setCopied(false), 1800)
+    // Keep the inline confirmation working even if the optional chunk fails.
+    const notice = notifications ?? await loadNotifications()
+    if (notice) {
+      setNotifications(notice)
+      notice.toast(`Copied ${address}`, { id: 'email-copied', duration: 2350, priority: 'polite' })
     }
   }
 
   return (
-    <div className="profile-actions" aria-label="Contact and academic profiles" role="group">
-      <Button size="md" variant="filled" className="email-action" title={address}
-        data-href={email.href} icon={<Icon name="mail" />} onClick={copyEmail}>
-        <span>{copied ? 'Copied' : email.label}</span>
-      </Button>
-      {[scholar, github].map(contact => {
-        const isScholar = contact === scholar
-        return (
-          <Button key={contact.href} size="md" href={contact.href} target="_blank" rel="noopener noreferrer"
-            aria-label={contact.label} icon={<Icon name={isScholar ? 'scholar' : 'github'} />}>
-            {isScholar ? 'Scholar' : contact.label}
-          </Button>
-        )
-      })}
-      <div className="copy-status" role="status" aria-live="polite" aria-atomic="true">
-        {copyReceipt > 0 && <Glass key={copyReceipt} variant="regular" className="copy-toast">Copied {address}</Glass>}
+    <>
+      <div className="profile-actions" aria-label="Contact and academic profiles" role="group">
+        <GlassButton material="tinted" className="email-action bg-(--fill) text-white" title={address}
+          icon={<Icon name="mail" />} iconPosition="start" onClick={copyEmail}
+          onPointerEnter={prepareNotifications} onFocus={prepareNotifications}>
+          {copied ? 'Copied' : email.label}
+        </GlassButton>
+        {[scholar, github].map(contact => {
+          const isScholar = contact === scholar
+          return (
+            <GlassButton asChild key={contact.href} material="tinted" className="bg-[#f0f2f6] dark:bg-[#313136]"
+              icon={<Icon name={isScholar ? 'scholar' : 'github'} />} iconPosition="start">
+              <a href={contact.href} target="_blank" rel="noopener noreferrer" aria-label={contact.label}>
+                {isScholar ? 'Scholar' : contact.label}
+              </a>
+            </GlassButton>
+          )
+        })}
       </div>
-    </div>
+      {notifications && <notifications.GlassToaster side="bottom" align="center" maxVisible={1} gather={false} tint={0.88}
+        className="w-[min(16.5rem,calc(100vw-2rem))]! text-center" aria-label="Copy confirmation" />}
+    </>
   )
 }
 
@@ -59,7 +70,7 @@ export function Intro() {
     <section className="group-card profile-card" id="profile" aria-labelledby="profile-heading">
       <picture className="portrait-frame">
         <source type="image/webp" srcSet="/assets/img/portrait.webp" />
-        <img {...profile.portrait} className="profile-portrait" {...{ fetchpriority: 'high' }} />
+        <img {...profile.portrait} className="profile-portrait" fetchPriority="high" />
       </picture>
       <div className="profile-identity">
         <h1 id="profile-heading" className="profile-name">
@@ -68,6 +79,7 @@ export function Intro() {
         </h1>
         <p className="profile-position">{profile.position}</p>
         <p className="profile-affiliation">{profile.affiliation}</p>
+        <p className="print-address">{profile.contacts[0].href.slice('mailto:'.length)}</p>
       </div>
       <div className="profile-body">
         <p className="profile-research">My research focuses on computer vision, multimodal learning, and embodied AI.</p>
@@ -170,7 +182,7 @@ function Awards() {
                       {item.original && (
                         <span className="award-original" lang="zh-Hans" title={item.college}>
                           {item.original.split(' · ').map((phrase, index) => (
-                            <span key={phrase}>{index > 0 && ' · '}{phrase}</span>
+                            <span key={phrase}>{index > 0 && <span className="award-divider"> · </span>}{phrase}</span>
                           ))}
                         </span>
                       )}

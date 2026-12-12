@@ -80,7 +80,7 @@
   position: relative;
   margin: 0;
   width: 100%;
-  padding: 10px 10px 32px;
+  padding: 10px 10px 36px;
   background: var(--figure-canvas);
   box-shadow: inset 0 0 0 .5px rgb(17 24 34 / .12);
   border-radius: 12px;
@@ -99,6 +99,9 @@
   border-radius: 12px;
 }
 .publication-image-link:has(img[data-ready]) { background: transparent; }
+@media (hover: hover) {
+  .publication-figure:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent); }
+}
 .publication-image-link img {
   display: block;
   width: 100%;
@@ -110,10 +113,8 @@
 .publication-image-link img[data-ready] { opacity: 1; }
 .publication-zoom {
   position: absolute; right: 8px; bottom: 8px; display: flex;
-  --lg-field-glass: color-mix(in srgb, var(--subtle) 88%, transparent);
-  --lg-field-glass-active: color-mix(in srgb, var(--subtle) 97%, transparent);
 }
-.publication-zoom .lg-button { border-radius: 999px; }
+.publication-zoom button { padding-inline: 11px; font-size: 12px; font-weight: 500; }
 .publication-zoom [data-figure-pointer-focus]:focus { outline: none; }
 
 @media (max-width: 720px) {

@@ -1,4 +1,4 @@
-import { Button } from 'glisse'
+import { GlassButton } from '@/components/liquid-glass'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Disclosure } from './Disclosure'
 import { ContentLink } from './ContentLink'
@@ -32,7 +32,7 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: RowProps) {
           open(event.detail !== 0)
         }}>
         <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt}
-          data-glisse-backdrop="" data-ready={ready || undefined}
+          data-ready={ready || undefined}
           loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false}
           onLoad={event => {
             const image = event.currentTarget
@@ -43,9 +43,10 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: RowProps) {
           }} />
       </a>
       <div className="publication-zoom">
-        <Button ref={zoom} size="sm" icon={<Icon name="zoom" />}
+        <GlassButton ref={zoom} size="sm" material="tinted" className="bg-[#e9edf3] text-[#303f51] dark:bg-[#343841] dark:text-white"
+          icon={<Icon name="zoom" />} iconPosition="start"
           aria-label={`Zoom figure for ${paper.title}`} aria-haspopup="dialog"
-          onClick={event => open(event.detail !== 0)}>Zoom</Button>
+          onClick={event => open(event.detail !== 0)}>Zoom</GlassButton>
       </div>
     </figure>
   )
@@ -179,14 +180,14 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
 
       <div className="publication-group" id="first-author-publications" role="group" aria-labelledby="first-author-heading">
         <h3 className="publication-group-heading" id="first-author-heading">First-Author Papers</h3>
-        <div className="group-card" data-glisse-backdrop="">
+        <div className="group-card">
           <PublicationList entries={firstAuthor} eager onOpenFigure={onOpenFigure} />
         </div>
       </div>
 
       <div className="publication-group" id="coauthored-publications" role="group" aria-labelledby="coauthored-heading">
         <h3 className="publication-group-heading" id="coauthored-heading">Co-Authored Papers</h3>
-        <div className="group-card" data-glisse-backdrop="">
+        <div className="group-card">
           <PublicationList entries={recent} eager={false} onOpenFigure={onOpenFigure} />
           <Disclosure id="archived-publications" open={expanded}
             label={`${expanded ? 'Hide' : 'Show'} older papers (${older.length})`}

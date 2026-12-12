@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { TabBar, Toolbar } from 'glisse'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent } from 'react'
+import { GlassButton, GlassLens } from '@/components/liquid-glass'
 import { Icon } from './Icon'
 import { profile } from './data'
 
@@ -49,16 +50,37 @@ function ThemeButton() {
     try { localStorage.setItem('homepage-theme', next) } catch {}
     setTheme(next)
   }
-  return <Toolbar className="theme-button" aria-label="Appearance" items={[[{
-    label: 'Switch to ' + next + ' mode',
-    icon: <Icon name={next === 'dark' ? 'moon' : 'sun'} />,
-    onSelect: toggleTheme,
-  }]]} />
+  return (
+    <GlassButton material="tinted" className="theme-button w-10 px-0! bg-(--subtle)" aria-label={`Switch to ${next} mode`}
+      icon={<Icon name={next === 'dark' ? 'moon' : 'sun'} />} onClick={toggleTheme} />
+  )
+}
+
+function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const links = Array.from(event.currentTarget.querySelectorAll('a'))
+  const current = links.indexOf(event.target as HTMLAnchorElement)
+  if (current < 0) return
+  if (event.key === ' ') {
+    event.preventDefault()
+    links[current].click()
+    return
+  }
+  const destinations: Record<string, number> = {
+    ArrowLeft: (current + links.length - 1) % links.length,
+    ArrowRight: (current + 1) % links.length,
+    Home: 0,
+    End: links.length - 1,
+  }
+  if (!(event.key in destinations)) return
+  event.preventDefault()
+  links[destinations[event.key]].focus({ preventScroll: true })
 }
 
 export function Navigation() {
   const header = useRef<HTMLElement>(null)
-  const requested = useRef<string | null>(null)
+  const requested = useRef<HTMLElement | null>(null)
+  const reachedEnd = useRef(false)
   const [active, setActive] = useState('profile')
 
   useLayoutEffect(() => {
@@ -72,15 +94,24 @@ export function Navigation() {
       if (root.style.getPropertyValue('--anchor-offset') !== offset + 'px') {
         root.style.setProperty('--anchor-offset', offset + 'px')
       }
-      if (requested.current && location.hash !== '#' + requested.current) requested.current = null
-      if (requested.current) {
-        setActive(requested.current)
+      const remaining = root.scrollHeight - innerHeight - window.scrollY
+      const target = requested.current
+      if (target && location.hash === '#' + target.id && (!reachedEnd.current || remaining <= 2)) {
+        setActive(target.id)
+        // Keep an explicitly selected short section active only while it is pinned at the end.
+        reachedEnd.current = remaining <= 2 && target.getBoundingClientRect().top >= offset - 1
+        const landed = target.id === 'profile' ? window.scrollY <= 1 : Math.abs(target.getBoundingClientRect().top - offset) <= 1
+        if (!reachedEnd.current && landed) requested.current = null
         return
       }
-      const readingLine = offset + 6
-      const current = sections.filter(section => section.getBoundingClientRect().top <= readingLine).at(-1)
-      const atEnd = window.scrollY > 0 && window.scrollY + innerHeight >= root.scrollHeight - 2
-      setActive(atEnd ? 'service' : current?.id ?? 'profile')
+      requested.current = null
+      // Near the end, short sections may never reach the reading line.
+      // Leave each one a small interval before the last section reaches the bottom.
+      const current = sections.filter((section, index) => {
+        const fromEnd = sections.length - 1 - index
+        return section.getBoundingClientRect().top <= offset + 6 || remaining <= fromEnd * 80 + 2
+      }).at(-1)
+      setActive(current?.id ?? 'profile')
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update)
@@ -96,7 +127,8 @@ export function Navigation() {
       if (!event.defaultPrevented && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) manual()
     }
     function followLocation() {
-      requested.current = items.find(item => item.href === location.hash)?.value ?? null
+      reachedEnd.current = false
+      requested.current = sections.find(section => '#' + section.id === location.hash) ?? null
       schedule()
     }
     const observer = new ResizeObserver(schedule)
@@ -108,10 +140,9 @@ export function Navigation() {
     window.addEventListener('pointerdown', scrollBarPress, { passive: true })
     window.addEventListener('keydown', releaseOnKey)
     window.addEventListener('hashchange', followLocation)
-    requested.current = items.find(item => item.href === location.hash)?.value ?? null
+    requested.current = sections.find(section => '#' + section.id === location.hash) ?? null
     update()
-    const target = document.getElementById(location.hash.slice(1))
-    if (target && items.some(item => item.value === target.id)) target.scrollIntoView({block: 'start'})
+    requested.current?.scrollIntoView({ block: 'start' })
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
@@ -124,10 +155,18 @@ export function Navigation() {
     }
   }, [])
 
-  function scrollToSection(id: string) {
+  function followSection(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    const id = event.currentTarget.hash.slice(1)
     const target = document.getElementById(id)
     if (!target) return
-    requested.current = id
+    event.preventDefault()
+    const offset = (header.current?.offsetHeight ?? 0) + 8
+    const top = target.getBoundingClientRect().top
+    const atBottom = document.documentElement.scrollHeight - innerHeight - window.scrollY <= 2
+    reachedEnd.current = atBottom && top >= offset - 1
+    const landed = id === 'profile' ? window.scrollY <= 1 : Math.abs(top - offset) <= 1
+    requested.current = reachedEnd.current || !landed ? target : null
     setActive(id)
     const hash = '#' + id
     if (location.hash !== hash) history.pushState(null, '', hash)
@@ -135,35 +174,31 @@ export function Navigation() {
     if (id === 'profile') window.scrollTo({ top: 0, behavior })
     else target.scrollIntoView({ block: 'start', behavior })
   }
-  return <header className="site-header" ref={header}>
-    <div className="outer-shell site-toolbar">
-      <Toolbar className="site-brand" aria-label="Homepage" items={[[{ label: profile.name, href: '#profile' }]]} onClick={event => {
-        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-        event.preventDefault()
-        scrollToSection('profile')
-      }} />
-      <Toolbar className="site-nav" aria-label="Page sections" items={[
-        <TabBar className="site-tabs" data-intrinsic-tabs="" aria-label="Primary navigation"
-          items={items} value={active} onValueChange={scrollToSection}
-          onClick={event => {
-            // Glisse already selected the section. Let modified clicks open the real link.
-            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault()
-          }}
-          onKeyDown={event => {
-            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-            const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>(':scope > .lg-tab-labels[role="none"] > a'))
-            const current = links.indexOf(document.activeElement as HTMLAnchorElement)
-            if (current < 0) return
-            const destinations: Record<string, number> = {
-              ArrowLeft: Math.max(0, current - 1), ArrowRight: Math.min(links.length - 1, current + 1),
-              Home: 0, End: links.length - 1,
-            }
-            if (!(event.key in destinations)) return
-            event.preventDefault()
-            links[destinations[event.key]].focus({ preventScroll: true })
-          }} />,
-      ]} />
-      <ThemeButton />
-    </div>
-  </header>
+
+  return (
+    <header className="site-header" ref={header}>
+      <div className="outer-shell site-toolbar">
+        <GlassButton asChild material="tinted" className="site-brand bg-(--subtle)">
+          <a href="#profile" onClick={followSection}>{profile.name}</a>
+        </GlassButton>
+        <nav className="site-nav" aria-label="Page sections">
+          <div className="site-tabs relative isolate" role="tablist" aria-label="Primary navigation"
+            data-glass-host="" onKeyDown={navigateTabs}>
+            <GlassLens value={active} orientation="horizontal" />
+            {items.map(item => {
+              const selected = active === item.value
+              return (
+                <a key={item.value} href={item.href} onClick={followSection} role="tab"
+                  aria-selected={selected} aria-controls={item.value} tabIndex={selected ? 0 : -1}>
+                  {selected && <span data-glass-highlight="" aria-hidden="true" />}
+                  <span className="relative z-20">{item.label}</span>
+                </a>
+              )
+            })}
+          </div>
+        </nav>
+        <ThemeButton />
+      </div>
+    </header>
+  )
 }

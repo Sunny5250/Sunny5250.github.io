@@ -1,78 +1,42 @@
 .gallery-dialog {
-  --lg-modal-width: 1120px;
-  --lg-modal-radius: 24px;
-  --lg-scrim: rgb(15 26 40 / 0.34);
-  overflow: hidden;
+  --glass-tint: var(--surface);
+  width: min(1120px, calc(100% - 32px));
   overscroll-behavior: contain;
 }
 
-/* The root keeps its gutter while Glisse locks page scrolling. */
-html:has(.gallery-dialog[open]) {
-  overscroll-behavior: none;
-}
-
-html:has(.gallery-dialog[open]) body {
-  overflow: hidden;
-  overflow: clip;
-  overscroll-behavior: none;
-}
-
-.gallery-dialog .lg-modal-card,
-.gallery-dialog .lg-modal-scroll,
-.gallery-dialog .gallery-body,
-.gallery-dialog .gallery-canvas > .lg-scroll-view {
-  overscroll-behavior: contain;
-}
-
-/* The native modal owns focus and its material. Reserve its scroll behavior for the image. */
-.gallery-dialog .lg-modal-card .gallery-header {
-  position: relative;
-  inset: auto;
-  order: -1;
+.gallery-header,
+.gallery-footer,
+.gallery-zoom-controls {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
 }
 
-.gallery-dialog .gallery-header .gallery-title {
-  position: static;
-  margin: 0 auto 0 0;
-  font-weight: 600;
+.gallery-title {
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: 12px;
+  overflow-wrap: anywhere;
+  letter-spacing: -.015em;
+  color: var(--ink);
 }
 
-.gallery-zoom-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* A stable frame keeps the arrow buttons under the pointer while browsing. */
+.gallery-header { min-height: 44px; }
+
+.gallery-footer {
+  justify-content: space-between;
 }
 
-.gallery-scale {
-  min-inline-size: 2ch;
-  color: var(--secondary);
-  text-align: center;
-  font: 500 0.8rem / 1 var(--font-mono);
+.gallery-scale,
+.gallery-counter {
+  font: 500 13px / 1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.gallery-dialog .lg-modal-card .lg-modal-scroll {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.gallery-dialog .lg-modal-card .gallery-body {
-  display: flex;
-  flex-direction: column;
-  padding: 0 16px;
-  min-height: 0;
-  overflow: hidden;
-  scroll-padding: 0;
-}
-
-.gallery-dialog .lg-modal-scroll > :is(.lg-scroll-edge, .lg-scroller) {
-  display: none;
+.gallery-original {
+  color: var(--ink);
 }
 
 .gallery-viewport {
@@ -80,10 +44,10 @@ html:has(.gallery-dialog[open]) body {
   container-type: size;
   align-self: center;
   flex: 0 1 auto;
-  width: min(100%, var(--gallery-width));
+  width: 100%;
   min-height: 0;
   max-height: 66dvh;
-  aspect-ratio: var(--gallery-ratio);
+  aspect-ratio: 16 / 9;
   border: 1px solid rgb(20 45 75 / 0.08);
   border-radius: 12px;
   background: var(--figure-canvas);
@@ -94,40 +58,31 @@ html:has(.gallery-dialog[open]) body {
 .gallery-canvas {
   position: absolute;
   inset: 0;
-  min-height: 0;
-}
-
-.gallery-canvas > .lg-scroll-view {
   overflow: clip;
+  overscroll-behavior: contain;
   touch-action: manipulation;
-}
-
-/* Glisse draws the scroll thumb separately. Keep the viewport's box stable
-   when its ResizeObserver switches the scroller between Fit and Zoom. */
-.gallery-dialog .gallery-canvas > .lg-scroll-view {
   scrollbar-width: none;
-  margin-inline-end: 0;
 }
 
-.gallery-canvas > .lg-scroll-view::-webkit-scrollbar {
+.gallery-canvas::-webkit-scrollbar {
   display: none;
 }
 
-.gallery-canvas > .lg-scroll-view[data-zoomed] {
+.gallery-canvas[data-zoomed] {
   overflow: auto;
 }
 
-.gallery-canvas > .lg-scroll-view:focus:not(:focus-visible) {
+.gallery-canvas:focus:not(:focus-visible) {
   outline: none;
 }
 
-.gallery-canvas > .lg-scroll-view[data-zoomed]:focus-visible {
+.gallery-canvas[data-zoomed]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
 .gallery-stage {
-  --gallery-artwork-width: calc(var(--gallery-zoom) * min(100cqw, 100cqh * var(--gallery-ratio)));
+  --gallery-artwork-width: calc(var(--gallery-zoom) * min(100cqw, 100cqh * var(--gallery-ratio), var(--gallery-width)));
   display: grid;
   place-items: center;
   width: max(100%, var(--gallery-artwork-width));
@@ -146,15 +101,15 @@ html:has(.gallery-dialog[open]) body {
 .gallery-artwork[data-status="ready"] { cursor: zoom-in; }
 .gallery-artwork[data-status="error"] { cursor: default; }
 
-.gallery-canvas > .lg-scroll-view[data-zoomed] .gallery-artwork {
+.gallery-canvas[data-zoomed] .gallery-artwork {
   cursor: grab;
 }
 
-.gallery-canvas > .lg-scroll-view[data-moving] {
+.gallery-canvas[data-moving] {
   cursor: grabbing;
 }
 
-.gallery-canvas > .lg-scroll-view[data-moving] .gallery-artwork {
+.gallery-canvas[data-moving] .gallery-artwork {
   cursor: inherit;
 }
 
@@ -178,6 +133,12 @@ html:has(.gallery-dialog[open]) body {
   opacity: 1;
 }
 
+/* Remove the raster underneath transparent SVGs once the full image has faded in. */
+.gallery-preview[data-replaced] {
+  visibility: hidden;
+  transition: visibility 0s 160ms;
+}
+
 .gallery-loading,
 .gallery-error {
   position: absolute;
@@ -192,94 +153,49 @@ html:has(.gallery-dialog[open]) body {
   pointer-events: none;
 }
 
-.gallery-loading {
-  transition: opacity 160ms ease-out;
-}
-
-.gallery-loading[data-loaded] {
-  opacity: 0;
-}
-
-.gallery-caption {
-  flex: none;
-  margin: 8px 0;
-  color: var(--ink);
-  font-size: 0.88rem;
-  overflow-wrap: anywhere;
-}
-
-.gallery-dialog .gallery-footer {
-  justify-content: center;
-  align-items: center;
-  padding: 0 16px 12px;
-}
-
-.gallery-counter {
-  color: var(--secondary);
-  font: 500 0.74rem / 1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.gallery-original {
-  margin-inline-start: auto;
-}
-
-.gallery-announcement {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
-}
-
 @media (max-width: 720px) {
   .gallery-dialog {
-    --lg-modal-radius: 20px;
-    --lg-modal-height: 75dvh;
+    width: calc(100% - 24px);
+    max-height: 75dvh;
+    gap: 12px;
   }
 
-  .gallery-dialog .gallery-header .gallery-title {
+  .gallery-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px 8px;
+  }
+
+  .gallery-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .gallery-viewport { aspect-ratio: 3 / 2; }
+
+  .gallery-viewport[data-zoomed] {
+    height: 55dvh;
+  }
+}
+
+@media (max-width: 380px) {
+  .gallery-original svg { display: none; }
+  .gallery-original { font-size: 13px; }
+  .gallery-previous, .gallery-next { padding-inline: 8px; }
+}
+
+@media (max-height: 480px) {
+  .gallery-dialog { max-height: calc(100dvh - 24px); gap: 8px; }
+  .gallery-header { display: flex; justify-content: space-between; }
+  .gallery-title {
     position: absolute;
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
     overflow: hidden;
     white-space: nowrap;
-  }
-
-  .gallery-dialog .lg-modal-card .gallery-header {
-    justify-content: space-between;
-    padding-inline: 12px;
-  }
-
-  .gallery-zoom-controls {
-    gap: 6px;
-  }
-
-  .gallery-dialog .lg-modal-card .gallery-body {
-    padding-inline: 12px;
-  }
-
-  .gallery-viewport[data-zoomed] {
-    --gallery-available-height: max(0px, calc(75dvh - 200px));
-    height: min(55dvh, var(--gallery-available-height));
-    min-height: min(48dvh, var(--gallery-available-height));
-    max-height: 62dvh;
-  }
-
-  .gallery-dialog .gallery-footer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    justify-items: center;
-    padding-inline: 12px;
-  }
-
-  .gallery-previous { justify-self: end; }
-  .gallery-next { justify-self: start; }
-
-  .gallery-original {
-    grid-column: 1 / -1;
-    margin-inline-start: 0;
   }
 }
