@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { awards, education, news, profile, service, type NewsItem } from './data'
 import { Disclosure } from './Disclosure'
 import { ContentLink } from './ContentLink'
+import { ControlGlass } from './ControlGlass'
 import { Icon } from './Icon'
 import './sections.css'
 
@@ -50,12 +51,12 @@ function ProfileActions() {
         {[scholar, github].map(contact => {
           const isScholar = contact === scholar
           return (
-            <GlassButton asChild key={contact.href} material="tinted" className="bg-[#f0f2f6] dark:bg-[#313136]"
-              icon={<Icon name={isScholar ? 'scholar' : 'github'} />} iconPosition="start">
-              <a href={contact.href} target="_blank" rel="noopener noreferrer" aria-label={contact.label}>
-                {isScholar ? 'Scholar' : contact.label}
-              </a>
-            </GlassButton>
+            <a data-glass-host="" key={contact.href} className="glass-control h-10 bg-(--control) [&_svg]:size-4"
+              href={contact.href} target="_blank" rel="noopener noreferrer" aria-label={contact.label}>
+              <ControlGlass />
+              <Icon name={isScholar ? 'scholar' : 'github'} />
+              {isScholar ? 'Scholar' : contact.label}
+            </a>
           )
         })}
       </div>
@@ -82,7 +83,9 @@ export function Intro() {
         <p className="print-address">{profile.contacts[0].href.slice('mailto:'.length)}</p>
       </div>
       <div className="profile-body">
-        <p className="profile-research">My research focuses on computer vision, multimodal learning, and embodied AI.</p>
+        <p className="profile-research">
+          My research focuses on <strong>computer vision</strong>, <strong>multimodal learning</strong>, and <strong>embodied AI</strong>.
+        </p>
         <p className="profile-biography">
           {profile.biographyBeforeAdvisor}<ContentLink href={profile.advisor.href}>{profile.advisor.label}</ContentLink>{profile.biographyAfterAdvisor}
         </p>
@@ -163,6 +166,12 @@ function Education() {
   )
 }
 
+function AwardTitle({ title }: { title: string }) {
+  const annual = title.match(/^(.*) (\(\d{4}–\d{4}\))$/)
+  if (!annual) return <strong>{title}</strong>
+  return <span className="annual-award">{annual[1]} <span>{annual[2]}</span></span>
+}
+
 function Awards() {
   return (
     <section id="awards" aria-labelledby="awards-heading">
@@ -178,7 +187,7 @@ function Awards() {
                   <li className="dated-row award-entry" key={item.title}>
                     <time dateTime={item.date} className="section-date">{item.date}</time>
                     <div className="award-description">
-                      <strong>{item.title}</strong>
+                      <AwardTitle title={item.title} />
                       {item.original && (
                         <span className="award-original" lang="zh-Hans" title={item.college}>
                           {item.original.split(' · ').map((phrase, index) => (

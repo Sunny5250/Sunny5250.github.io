@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent } from 'react'
-import { GlassButton, GlassLens } from '@/components/liquid-glass'
+import { GlassLens, GlassSwap } from '@/components/liquid-glass'
+import { ControlGlass } from './ControlGlass'
 import { Icon } from './Icon'
 import { profile } from './data'
+import { anchorFor, compactHeader, jumpToAnchor, mobileHeader, prepareAnchor, resetHeader, trackHeader } from './anchors'
 
 const items = ['Profile', 'News', 'Publications', 'Education', 'Awards', 'Service'].map(name => ({
   label: name,
@@ -51,8 +53,11 @@ function ThemeButton() {
     setTheme(next)
   }
   return (
-    <GlassButton material="tinted" className="theme-button w-10 px-0! bg-(--subtle)" aria-label={`Switch to ${next} mode`}
-      icon={<Icon name={next === 'dark' ? 'moon' : 'sun'} />} onClick={toggleTheme} />
+    <button data-glass-host="" type="button" className="glass-control theme-button size-10 bg-(--control) [&_svg]:size-4"
+      aria-label={`Switch to ${next} mode`} onClick={toggleTheme}>
+      <ControlGlass />
+      <GlassSwap><Icon name={next === 'dark' ? 'moon' : 'sun'} /></GlassSwap>
+    </button>
   )
 }
 
@@ -89,11 +94,9 @@ export function Navigation() {
     let frame = 0
     function update() {
       frame = 0
-      const offset = Math.ceil(bar.getBoundingClientRect().height) + 8
       const root = document.documentElement
-      if (root.style.getPropertyValue('--anchor-offset') !== offset + 'px') {
-        root.style.setProperty('--anchor-offset', offset + 'px')
-      }
+      const style = getComputedStyle(root)
+      const offset = parseFloat(style.getPropertyValue('--anchor-offset'))
       const remaining = root.scrollHeight - innerHeight - window.scrollY
       const target = requested.current
       if (target && location.hash === '#' + target.id && (!reachedEnd.current || remaining <= 2)) {
@@ -105,16 +108,35 @@ export function Navigation() {
         return
       }
       requested.current = null
+      // Keep a stable reading line while the mobile header slides in and out.
+      const readingLine = parseFloat(style.getPropertyValue('--expanded-offset')) + 6
       // Near the end, short sections may never reach the reading line.
       // Leave each one a small interval before the last section reaches the bottom.
       const current = sections.filter((section, index) => {
         const fromEnd = sections.length - 1 - index
-        return section.getBoundingClientRect().top <= offset + 6 || remaining <= fromEnd * 80 + 2
+        return section.getBoundingClientRect().top <= readingLine || remaining <= fromEnd * 80 + 2
       }).at(-1)
       setActive(current?.id ?? 'profile')
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update)
+    }
+    function onScroll() {
+      trackHeader()
+      schedule()
+    }
+    function onBreakpointChange() {
+      resetHeader()
+      // Only re-align a visible anchor near the top, never pull a reader back to an old hash.
+      const target = document.getElementById(location.hash.slice(1))
+      if (target && target.getClientRects().length) {
+        const landing = anchorFor(target)
+        const top = landing.getBoundingClientRect().top
+        if (top >= 0 && Math.abs(top - parseFloat(getComputedStyle(landing).scrollMarginTop)) < 80) {
+          jumpToAnchor(landing)
+        }
+      }
+      manual()
     }
     function manual() {
       requested.current = null
@@ -129,24 +151,26 @@ export function Navigation() {
     function followLocation() {
       reachedEnd.current = false
       requested.current = sections.find(section => '#' + section.id === location.hash) ?? null
+      if (requested.current) jumpToAnchor(requested.current)
       schedule()
     }
     const observer = new ResizeObserver(schedule)
     observer.observe(bar)
     sections.forEach(section => observer.observe(section))
-    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+    mobileHeader.addEventListener('change', onBreakpointChange)
     window.addEventListener('wheel', manual, { passive: true })
     window.addEventListener('touchmove', manual, { passive: true })
     window.addEventListener('pointerdown', scrollBarPress, { passive: true })
     window.addEventListener('keydown', releaseOnKey)
     window.addEventListener('hashchange', followLocation)
-    requested.current = sections.find(section => '#' + section.id === location.hash) ?? null
-    update()
-    requested.current?.scrollIntoView({ block: 'start' })
+    followLocation()
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('scroll', onScroll)
+      mobileHeader.removeEventListener('change', onBreakpointChange)
+      compactHeader(false)
       window.removeEventListener('wheel', manual)
       window.removeEventListener('touchmove', manual)
       window.removeEventListener('pointerdown', scrollBarPress)
@@ -161,7 +185,8 @@ export function Navigation() {
     const target = document.getElementById(id)
     if (!target) return
     event.preventDefault()
-    const offset = (header.current?.offsetHeight ?? 0) + 8
+    prepareAnchor(target)
+    const offset = parseFloat(getComputedStyle(target).scrollMarginTop)
     const top = target.getBoundingClientRect().top
     const atBottom = document.documentElement.scrollHeight - innerHeight - window.scrollY <= 2
     reachedEnd.current = atBottom && top >= offset - 1
@@ -176,11 +201,15 @@ export function Navigation() {
   }
 
   return (
-    <header className="site-header" ref={header}>
+    <header className="site-header motion-safe:transition-transform motion-safe:duration-200" ref={header}
+      onFocusCapture={event => {
+        if (event.target.matches('.site-brand, .theme-button')) compactHeader(false)
+      }}>
       <div className="outer-shell site-toolbar">
-        <GlassButton asChild material="tinted" className="site-brand bg-(--subtle)">
-          <a href="#profile" onClick={followSection}>{profile.name}</a>
-        </GlassButton>
+        <a data-glass-host="" href="#profile" className="glass-control site-brand h-10 px-5 bg-(--control)" onClick={followSection}>
+          <ControlGlass />
+          {profile.name}
+        </a>
         <nav className="site-nav" aria-label="Page sections">
           <div className="site-tabs relative isolate" role="tablist" aria-label="Primary navigation"
             data-glass-host="" onKeyDown={navigateTabs}>

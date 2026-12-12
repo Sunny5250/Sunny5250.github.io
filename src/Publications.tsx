@@ -1,8 +1,9 @@
-import { GlassButton } from '@/components/liquid-glass'
+import { ControlGlass } from './ControlGlass'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Disclosure } from './Disclosure'
 import { ContentLink } from './ContentLink'
 import { Icon } from './Icon'
+import { anchorFor, jumpToAnchor, prepareAnchor } from './anchors'
 import { papers, profile, type Paper } from './data'
 import './publications.css'
 
@@ -26,6 +27,7 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: RowProps) {
   return (
     <figure className="publication-figure">
       <a className="publication-image-link" href={figure.href} tabIndex={-1}
+        style={{ aspectRatio: `${figure.width} / ${figure.height}` }}
         onClick={event => {
           if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
           event.preventDefault()
@@ -43,10 +45,12 @@ function FigurePreview({ paper, index, eager, onOpenFigure }: RowProps) {
           }} />
       </a>
       <div className="publication-zoom">
-        <GlassButton ref={zoom} size="sm" material="tinted" className="bg-[#e9edf3] text-[#303f51] dark:bg-[#343841] dark:text-white"
-          icon={<Icon name="zoom" />} iconPosition="start"
-          aria-label={`Zoom figure for ${paper.title}`} aria-haspopup="dialog"
-          onClick={event => open(event.detail !== 0)}>Zoom</GlassButton>
+        <button data-glass-host="" ref={zoom} type="button" className="glass-control size-8 bg-(--control) text-(--secondary) [&_svg]:size-3.5"
+          title="Zoom figure" aria-label={`Zoom figure for ${paper.title}`} aria-haspopup="dialog"
+          onClick={event => open(event.detail !== 0)}>
+          <ControlGlass />
+          <Icon name="zoom" />
+        </button>
       </div>
     </figure>
   )
@@ -135,16 +139,18 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
       const animations = paper.closest('.disclosure-panel')?.getAnimations() ?? []
       await Promise.allSettled(animations.map(animation => animation.finished))
       if (arrival.signal.aborted) return
+      const landing = anchorFor(paper)
       const smooth = target.focus && !matchMedia('(prefers-reduced-motion: reduce)').matches
       if (!smooth) {
-        paper.scrollIntoView({ block: 'start', behavior: 'instant' })
+        jumpToAnchor(landing)
         if (target.focus) paper.focus({ preventScroll: true })
         return
       }
 
-      const margin = parseFloat(getComputedStyle(paper).scrollMarginTop)
+      prepareAnchor(landing)
+      const margin = parseFloat(getComputedStyle(landing).scrollMarginTop)
       const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      const destination = Math.min(maxY, Math.max(0, window.scrollY + paper.getBoundingClientRect().top - margin))
+      const destination = Math.min(maxY, Math.max(0, window.scrollY + landing.getBoundingClientRect().top - margin))
       const checkArrival = () => {
         window.clearTimeout(idleTimer)
         if (Math.abs(window.scrollY - destination) > 1) {
@@ -161,7 +167,7 @@ export function Publications({ onOpenFigure }: { onOpenFigure: OpenFigure }) {
         )
       }
       document.addEventListener('scroll', checkArrival, { passive: true, signal: arrival.signal })
-      paper.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      landing.scrollIntoView({ block: 'start', behavior: 'smooth' })
       checkArrival()
     })
     return () => {
